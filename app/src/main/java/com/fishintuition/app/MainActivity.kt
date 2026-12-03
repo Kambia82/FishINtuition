@@ -252,33 +252,48 @@ fun NovaCastApp(
                 modifier = Modifier.weight(1f)
             ) {
                 composable(NavigationDestination.HOME_DASHBOARD.name) {
+                    val todaysWater by viewModel.todaysWater.collectAsStateWithLifecycle()
                     HomeDashboardScreen(
-                        onNavigate = { dest -> navigateTo(dest) }
+                        onNavigate = { dest -> navigateTo(dest) },
+                        todaysWaterName = todaysWater?.name,
+                        onResumeTodaysWater = {
+                            viewModel.resumeTodaysWater()
+                            navigateTo(NavigationDestination.ON_THE_BANK)
+                        },
+                        onNotToday = { viewModel.clearTodaysWater() }
                     )
                 }
 
                 composable(NavigationDestination.RECON.name) {
-                    WaterDiscoveryScreen(
-                        waterBodies = waterBodies,
-                        selectedWater = waterBody,
-                        onSelectWater = { water ->
-                            viewModel.selectWaterBody(water)
-                        },
-                        onStartSession = { water ->
-                            viewModel.selectWaterBody(water)
-                            navigateTo(NavigationDestination.ON_THE_BANK)
-                        },
-                        onGamePlan = { water ->
-                            viewModel.selectWaterBody(water)
-                            navigateTo(NavigationDestination.GAME_PLAN)
-                        },
-                        onAddCustomWaterClick = { viewModel.setShowAddWaterDialog(true) },
+                    val reconUi by viewModel.reconUi.collectAsStateWithLifecycle()
+                    val savedSpots by viewModel.savedSpots.collectAsStateWithLifecycle()
+                    ReconMapScreen(
+                        recon = reconUi,
                         searchArea = searchArea,
+                        origin = viewModel.origin(),
+                        savedSpots = savedSpots,
                         locating = locating,
                         locationMessage = locationMessage,
                         hasLocationPermission = { viewModel.hasLocationPermission() },
                         onUseMyLocation = { viewModel.useMyLocation() },
-                        onSearchPlace = { q -> viewModel.searchPlace(q) }
+                        onSearchPlace = { q -> viewModel.searchPlace(q) },
+                        onRetry = { viewModel.searchWater(force = true) },
+                        onSelect = { id -> viewModel.selectWater(id) },
+                        onPick = { at -> viewModel.pickOnMap(at) },
+                        onOpenSpot = { s -> viewModel.openSpot(s) },
+                        onSave = { w -> viewModel.saveSpot(w) },
+                        onRemoveSpot = { id -> viewModel.removeSpot(id) },
+                        onSetNote = { id, note -> viewModel.setSpotNote(id, note) },
+                        directionsUrl = { w -> viewModel.directionsUrl(w) },
+                        onFishHere = { w ->
+                            viewModel.fishHere(w)
+                            navigateTo(NavigationDestination.ON_THE_BANK)
+                        },
+                        onGamePlan = { w ->
+                            viewModel.fishHere(w)
+                            navigateTo(NavigationDestination.GAME_PLAN)
+                        },
+                        onAddCustomWater = { viewModel.setShowAddWaterDialog(true) }
                     )
                 }
 

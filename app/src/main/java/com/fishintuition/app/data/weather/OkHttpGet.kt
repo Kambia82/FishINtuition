@@ -6,12 +6,12 @@ import okhttp3.Request
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-/** [HttpGet] over OkHttp with a 12 s limit per request. */
-class OkHttpGet(
+/** [HttpGet] over OkHttp with a per-request time limit (12 s unless given). */
+class OkHttpGet(timeoutSeconds: Long = 12) : HttpGet {
     private val client: OkHttpClient = OkHttpClient.Builder()
-        .callTimeout(12, TimeUnit.SECONDS)
+        .callTimeout(timeoutSeconds, TimeUnit.SECONDS)
         .build()
-) : HttpGet {
+
     override fun get(url: String, headers: Map<String, String>): String {
         val request = Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build()
         client.newCall(request).execute().use { response ->
