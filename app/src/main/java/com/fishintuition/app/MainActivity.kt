@@ -112,6 +112,11 @@ fun NovaCastApp(
     val showAddWaterDialog by viewModel.showAddWaterDialog.collectAsStateWithLifecycle()
     val showVoiceSettingsDialog by viewModel.showVoiceSettingsDialog.collectAsStateWithLifecycle()
     val customVoiceTriggers by viewModel.customVoiceTriggers.collectAsStateWithLifecycle()
+    val searchArea by viewModel.searchArea.collectAsStateWithLifecycle()
+    val locating by viewModel.locating.collectAsStateWithLifecycle()
+    val locationMessage by viewModel.locationMessage.collectAsStateWithLifecycle()
+    val weather by viewModel.weather.collectAsStateWithLifecycle()
+    val skyToday by viewModel.skyToday.collectAsStateWithLifecycle()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -267,7 +272,13 @@ fun NovaCastApp(
                             viewModel.selectWaterBody(water)
                             navigateTo(NavigationDestination.GAME_PLAN)
                         },
-                        onAddCustomWaterClick = { viewModel.setShowAddWaterDialog(true) }
+                        onAddCustomWaterClick = { viewModel.setShowAddWaterDialog(true) },
+                        searchArea = searchArea,
+                        locating = locating,
+                        locationMessage = locationMessage,
+                        hasLocationPermission = { viewModel.hasLocationPermission() },
+                        onUseMyLocation = { viewModel.useMyLocation() },
+                        onSearchPlace = { q -> viewModel.searchPlace(q) }
                     )
                 }
 
@@ -307,7 +318,14 @@ fun NovaCastApp(
                         onSelectWaterBody = { w -> viewModel.selectWaterBody(w) },
                         onUpdateClarity = { c -> viewModel.updateClarity(c) },
                         customTriggers = customVoiceTriggers,
-                        onOpenVoiceSettings = { viewModel.setShowVoiceSettingsDialog(true) }
+                        onOpenVoiceSettings = { viewModel.setShowVoiceSettingsDialog(true) },
+                        weather = weather,
+                        skyToday = skyToday,
+                        hasSearchArea = searchArea != null,
+                        hasLocationPermission = { viewModel.hasLocationPermission() },
+                        onGetWeather = { viewModel.refreshWeather() },
+                        onUseMyLocation = { viewModel.useMyLocation() },
+                        onUseWaterEstimate = { viewModel.useWaterTempEstimate() }
                     )
                 }
 

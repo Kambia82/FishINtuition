@@ -22,6 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fishintuition.core.model.*
 import com.fishintuition.app.ui.theme.*
+import com.fishintuition.app.ui.SkyToday
+import com.fishintuition.app.ui.WeatherUi
+import com.fishintuition.app.ui.components.SkyTodayCard
+import com.fishintuition.app.ui.components.WeatherStatusRow
+import com.fishintuition.app.ui.components.rememberLocationAction
 
 /**
  * FishINtuition On the Bank Screen (§4.3)
@@ -59,8 +64,17 @@ fun OnTheBankScreen(
     onUpdateClarity: (WaterClarity) -> Unit = {},
     customTriggers: List<CustomVoiceTrigger> = DefaultVoiceTriggers.createDefaults(),
     onOpenVoiceSettings: (() -> Unit)? = null,
+    weather: WeatherUi = WeatherUi.Idle,
+    skyToday: SkyToday? = null,
+    hasSearchArea: Boolean = false,
+    hasLocationPermission: () -> Boolean = { false },
+    onGetWeather: () -> Unit = {},
+    onUseMyLocation: () -> Unit = {},
+    onUseWaterEstimate: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val askLocation = rememberLocationAction(hasLocationPermission, onUseMyLocation)
+    val getWeather: () -> Unit = { if (hasSearchArea) onGetWeather() else askLocation() }
     var expandedProblemId by remember { mutableStateOf<String?>(null) }
     var showWaterSelectorDialog by remember { mutableStateOf(false) }
 
@@ -244,7 +258,7 @@ fun OnTheBankScreen(
                             color = Color.White.copy(alpha = 0.05f)
                         ) {
                             Text(
-                                text = "Set by you",
+                                text = conditions.weatherSource?.let { "Weather: $it" } ?: "Set by you",
                                 color = TextMuted,
                                 fontSize = 9.sp,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -266,7 +280,7 @@ fun OnTheBankScreen(
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text("AIR & WATER TEMP", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(conditions.waterTempF?.let { "${it}°F water" } ?: "Water: $NOT_SET", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(conditions.waterTempF?.let { if (conditions.waterTempSource == WaterTempSource.ESTIMATE) "~${it}°F water (est.)" else "${it}°F water" } ?: "Water: $NOT_SET", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 Text(conditions.airTempF?.let { "${it}°F air" } ?: "Air: $NOT_SET", color = TextSecondary, fontSize = 10.sp)
                             }
                         }
@@ -279,7 +293,7 @@ fun OnTheBankScreen(
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text("WIND & SKY", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(conditions.windSpeedMph?.let { "$it mph" } ?: "Wind: $NOT_SET", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(conditions.windSpeedMph?.let { mph -> "$mph mph" + (conditions.windFrom?.let { " from $it" } ?: "") } ?: "Wind: $NOT_SET", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 Text(conditions.skyCover ?: "Sky: $NOT_SET", color = TextSecondary, fontSize = 10.sp)
                             }
                         }
@@ -292,15 +306,25 @@ fun OnTheBankScreen(
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text("BAROMETER", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text(conditions.barometerInHg?.let { "$it inHg" } ?: NOT_SET, color = StrikeAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(conditions.barometerInHg?.let { "%.2f inHg".format(it) } ?: NOT_SET, color = StrikeAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 Text(conditions.pressureTrend?.label ?: "Trend: $NOT_SET", color = StrikeAmber.copy(alpha = 0.8f), fontSize = 10.sp)
                             }
                         }
                     }
+                    WeatherStatusRow(
+                        weather = weather,
+                        hasArea = hasSearchArea,
+                        conditions = conditions,
+                        onGetWeather = getWeather,
+                        onUseWaterEstimate = onUseWaterEstimate
+                    )
                 }
             }
         }
 
+        skyToday?.let { sky ->
+            item { SkyTodayCard(sky) }
+        }
         // =============================================================
         // 3. ANGLER-ENTERED WATER CLARITY OBSERVATION CARD (§4.3)
         // Explicitly communicates that weather data cannot determine water clarity

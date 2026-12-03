@@ -370,7 +370,7 @@ fun ConditionsEditorDialog(
                     // Time of Day
                     item {
                         Column {
-                            Text("Time of Day (from your phone clock)", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(if (initialConditions.timeOfDayFromSun) "Time of Day (from today's sunrise and sunset)" else "Time of Day (from your phone clock)", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
                                 modifier = Modifier
@@ -401,6 +401,9 @@ fun ConditionsEditorDialog(
                     item {
                         Column {
                             Text("Season Pattern", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            if (initialConditions.seasonIsEstimate && selectedSeason == initialConditions.season) {
+                                Text("The app's guess from today's date and your latitude. Change it if your water says otherwise.", color = TextMuted, fontSize = 10.sp, lineHeight = 13.sp)
+                            }
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
                                 modifier = Modifier
@@ -436,11 +439,19 @@ fun ConditionsEditorDialog(
                         onSave(
                             initialConditions.copy(
                                 waterTempF = waterTemp?.toInt(),
+                                // A changed value is the angler's own reading; an untouched one keeps its source.
+                                waterTempSource = when {
+                                    waterTemp == null -> null
+                                    waterTemp?.toInt() == initialConditions.waterTempF -> initialConditions.waterTempSource ?: WaterTempSource.MEASURED
+                                    else -> WaterTempSource.MEASURED
+                                },
                                 barometerInHg = roundedBarometer,
                                 pressureTrend = selectedTrend,
                                 waterClarity = selectedClarity,
                                 timeOfDay = selectedTime,
-                                season = selectedSeason
+                                timeOfDayFromSun = initialConditions.timeOfDayFromSun && selectedTime == initialConditions.timeOfDay,
+                                season = selectedSeason,
+                                seasonIsEstimate = initialConditions.seasonIsEstimate && selectedSeason == initialConditions.season
                             )
                         )
                     },

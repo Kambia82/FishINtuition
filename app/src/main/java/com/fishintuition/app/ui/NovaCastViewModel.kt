@@ -8,8 +8,27 @@ import com.fishintuition.app.data.local.VoiceCommandPreferences
 import com.fishintuition.core.model.*
 import com.fishintuition.app.data.repository.NovaCastRepository
 import com.fishintuition.app.voice.VoiceAssistantManager
+import com.fishintuition.app.data.location.DeviceLocation
+import com.fishintuition.app.data.location.LocationFix
+import com.fishintuition.app.data.location.LocationResult
+import com.fishintuition.app.data.location.PlaceSearch
+import com.fishintuition.app.data.weather.OkHttpGet
+import com.fishintuition.core.conditions.Astro
+import com.fishintuition.core.conditions.DaySlots
+import com.fishintuition.core.conditions.MoonInfo
+import com.fishintuition.core.conditions.SeasonGuide
+import com.fishintuition.core.conditions.SeasonNow
+import com.fishintuition.core.conditions.WeatherReading
+import com.fishintuition.core.conditions.WeatherResult
+import com.fishintuition.core.conditions.WeatherService
+import com.fishintuition.core.engine.UserLocationAnchor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+import java.util.TimeZone
 
 enum class NavigationTab(val label: String) {
     INTELLIGENCE("Intelligence"),
@@ -18,6 +37,28 @@ enum class NavigationTab(val label: String) {
     TACKLE_BOX("Tackle Box"),
     GAME_PLAN("Game Plan"),
     CATCH_LOG("Catch Log")
+}
+
+/** Where the angler is searching from: their phone's position, or a place they typed. */
+data class SearchArea(
+    val anchor: UserLocationAnchor,
+    /** Set only when [anchor] came from the phone's location. */
+    val fix: LocationFix? = null
+)
+
+/** Sun, moon and season for the search area, computed on the phone. */
+data class SkyToday(
+    val slots: DaySlots,
+    val moon: MoonInfo,
+    val season: SeasonNow,
+    val zone: TimeZone
+)
+
+sealed class WeatherUi {
+    object Idle : WeatherUi()
+    object Loading : WeatherUi()
+    data class Ready(val reading: WeatherReading, val fetchedAtMs: Long) : WeatherUi()
+    data class Failed(val message: String) : WeatherUi()
 }
 
 class NovaCastViewModel(application: Application) : AndroidViewModel(application) {
@@ -43,6 +84,124 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
         SharingStarted.WhileSubscribed(5000),
         null
     )
+
+    // ---------------------------------------------------------------
+    // Location and live conditions (Phase 3)
+    // ---------------------------------------------------------------
+    private val _searchArea = MutableStateFlow<SearchArea?>(null)
+    val searchArea: StateFlow<SearchArea?> = _searchArea.asStateFlow()
+
+    private val _locating = MutableStateFlow(false)
+    val locating: StateFlow<Boolean> = _locating.asStateFlow()
+
+    /** Plain-words problem with location or place search, shown under the search box. */
+    private val _locationMessage = MutableStateFlow<String?>(null)
+    val locationMessage: StateFlow<String?> = _locationMessage.asStateFlow()
+
+    private val _weather = MutableStateFlow<WeatherUi>(WeatherUi.Idle)
+    val weather: StateFlow<WeatherUi> = _weather.asStateFlow()
+
+    private val _skyToday = MutableStateFlow<SkyToday?>(null)
+    val skyToday: StateFlow<SkyToday?> = _skyToday.asStateFlow()
+
+    private val weatherService = WeatherService(OkHttpGet())
+    private var locationJob: Job? = null
+    private var weatherJob: Job? = null
+
+    init {
+        // Sun, moon and season need no network; show them right away (approximate until a place is known).
+        refreshSky()
+    }
+
+    fun hasLocationPermission(): Boolean = DeviceLocation.hasPermission(getApplication())
+
+    /** Call after the location permission prompt. Never falls back to a fixed point. */
+    fun useMyLocation() {
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
+            _locating.value = true
+            _locationMessage.value = null
+            when (val r = DeviceLocation.current(getApplication())) {
+                is LocationResult.Ok -> {
+                    val fix = r.fix
+                    setArea(SearchArea(UserLocationAnchor("Your location", fix.lat, fix.lng), fix))
+                    if (fix.isRough) {
+                        _locationMessage.value = "Your phone's position is rough (${fix.accuracyText}). Turn on precise location, or step outside, and tap again."
+                    } else if (fix.lastKnown) {
+                        _locationMessage.value = "Using your phone's last saved position (${fix.ageMs / 60_000} min old). Tap again for a fresh one."
+                    }
+                }
+                LocationResult.NoPermission ->
+                    _locationMessage.value = "Location is off for FishINtuition. Search a city or ZIP instead, or allow location in your phone's settings."
+                LocationResult.Unavailable ->
+                    _locationMessage.value = "Couldn't get your position. Check that location is on, or search a city or ZIP instead."
+            }
+            _locating.value = false
+        }
+    }
+
+    fun searchPlace(query: String) {
+        if (query.isBlank()) return
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
+            _locating.value = true
+            _locationMessage.value = null
+            val anchor = withContext(Dispatchers.IO) { PlaceSearch.search(getApplication(), query) }
+            if (anchor == null) {
+                _locationMessage.value = "Couldn't find \"${query.trim()}\" in the U.S. Try a city and state, or a ZIP code."
+            } else {
+                setArea(SearchArea(anchor))
+            }
+            _locating.value = false
+        }
+    }
+
+    private fun setArea(area: SearchArea) {
+        _searchArea.value = area
+        refreshSky()
+        refreshWeather()
+    }
+
+    /** Sun, moon, season and the time-of-day slot for the search area. */
+    fun refreshSky() {
+        val anchor = _searchArea.value?.anchor
+        val zone = TimeZone.getDefault()
+        val now = System.currentTimeMillis()
+        val slots = Astro.daySlots(now, anchor?.lat, anchor?.lng, zone)
+        val month = Calendar.getInstance(zone).get(Calendar.MONTH) + 1
+        _skyToday.value = SkyToday(slots, Astro.moon(now), SeasonGuide.seasonNow(month, anchor?.lat), zone)
+        val c = conditions.value
+        repository.updateConditions(
+            c.copy(
+                timeOfDay = slots.slotAt(now),
+                timeOfDayFromSun = !slots.approximate,
+                // Fill the season only if the angler hasn't picked one.
+                season = if (c.season == null || c.seasonIsEstimate) SeasonGuide.estimateStage(month, anchor?.lat) else c.season,
+                seasonIsEstimate = c.season == null || c.seasonIsEstimate
+            )
+        )
+    }
+
+    fun refreshWeather() {
+        val anchor = _searchArea.value?.anchor ?: return
+        weatherJob?.cancel()
+        weatherJob = viewModelScope.launch {
+            _weather.value = WeatherUi.Loading
+            when (val r = withContext(Dispatchers.IO) { weatherService.fetch(anchor.lat, anchor.lng) }) {
+                is WeatherResult.Ok -> {
+                    _weather.value = WeatherUi.Ready(r.reading, System.currentTimeMillis())
+                    repository.applyWeather(r.reading)
+                }
+                is WeatherResult.Failed -> _weather.value = WeatherUi.Failed(r.message)
+            }
+        }
+    }
+
+    /** The angler accepts the labeled water-temperature estimate. */
+    fun useWaterTempEstimate() {
+        val est = (weather.value as? WeatherUi.Ready)?.reading?.waterTempEstimateF ?: return
+        repository.updateConditions(conditions.value.copy(waterTempF = est, waterTempSource = WaterTempSource.ESTIMATE))
+    }
 
     // UI Dialog & Sheet States
     private val _showSpeciesPicker = MutableStateFlow(false)
@@ -93,7 +252,7 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun updateWaterTemp(temp: Int) {
-        repository.updateWaterTemp(temp)
+        repository.updateWaterTemp(temp, WaterTempSource.MEASURED)
     }
 
     fun updatePressure(barometer: Double, trend: PressureTrend) {

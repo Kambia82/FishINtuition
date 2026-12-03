@@ -1,0 +1,252 @@
+{
+ "features": [
+  {
+   "properties": {
+    "timestamp": "2026-12-03T17:53:00+00:00",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 16.7,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 14.76,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 150,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101630,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101630,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T16:53:00+00:00",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 15,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 16.56,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 130,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101730,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101730,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T15:53:00+00:00",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 13.9,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 18.36,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 150,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101830,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101810,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T10:53:00+00:00",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 6.1,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 0,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101760,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101750,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T09:53:00+00:00",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 6.7,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 5.4,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 130,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101730,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101720,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T07:53:00+00:00",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 8.3,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 11.16,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 150,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101630,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101620,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T06:53:00+00:00",
+    "textDescription": "Clear",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 10,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 12.96,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 160,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101630,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101610,
+     "qualityControl": "V"
+    }
+   }
+  },
+  {
+   "properties": {
+    "timestamp": "2026-12-03T05:53:00+00:00",
+    "textDescription": "",
+    "temperature": {
+     "unitCode": "wmoUnit:degC",
+     "value": 10.6,
+     "qualityControl": "V"
+    },
+    "windSpeed": {
+     "unitCode": "wmoUnit:km_h-1",
+     "value": 11.16,
+     "qualityControl": "V"
+    },
+    "windDirection": {
+     "unitCode": "wmoUnit:degree_(angle)",
+     "value": 160,
+     "qualityControl": "V"
+    },
+    "barometricPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101630,
+     "qualityControl": "V"
+    },
+    "seaLevelPressure": {
+     "unitCode": "wmoUnit:Pa",
+     "value": 101610,
+     "qualityControl": "V"
+    }
+   }
+  }
+ ]
+}

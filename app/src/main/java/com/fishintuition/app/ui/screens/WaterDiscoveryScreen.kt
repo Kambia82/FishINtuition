@@ -46,6 +46,8 @@ import com.fishintuition.core.model.WaterBody
 import com.fishintuition.core.model.WaterCategory
 import com.fishintuition.core.model.WaterClarity
 import com.fishintuition.app.ui.theme.*
+import com.fishintuition.app.ui.SearchArea
+import com.fishintuition.app.ui.components.rememberLocationAction
 
 @Composable
 fun WaterDiscoveryScreen(
@@ -55,30 +57,24 @@ fun WaterDiscoveryScreen(
     onStartSession: (WaterBody) -> Unit = onSelectWater,
     onGamePlan: (WaterBody) -> Unit = onSelectWater,
     onAddCustomWaterClick: () -> Unit,
+    searchArea: SearchArea? = null,
+    locating: Boolean = false,
+    locationMessage: String? = null,
+    hasLocationPermission: () -> Boolean = { false },
+    onUseMyLocation: () -> Unit = {},
+    onSearchPlace: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val useMyLocation = rememberLocationAction(hasLocationPermission, onUseMyLocation)
 
-    // No pretend location: nothing is searched until the angler picks a place.
-    // Real device GPS arrives with the location phase.
-    var currentAnchor by remember { mutableStateOf<UserLocationAnchor?>(null) }
+    // Where to search from: the phone's real position, or a place the angler
+    // typed. Nothing is searched until one of those exists.
+    val currentAnchor = searchArea?.anchor
     var zipOrCityInput by remember { mutableStateOf("") }
-    var searchMessage by remember { mutableStateOf<String?>(null) }
     var selectedRadiusMiles by remember { mutableStateOf(30.0) }
     var showFullListView by remember { mutableStateOf(false) }
     var directionsWater by remember { mutableStateOf<WaterBody?>(null) }
-
-    // Quick place chips (places in the built-in list)
-    val quickLocations = listOf(
-        Pair("63101 St. Louis", "63101"),
-        Pair("63301 St. Charles", "63301"),
-        Pair("75001 Dallas", "75001"),
-        Pair("30301 Atlanta", "30301"),
-        Pair("37201 Nashville", "37201"),
-        Pair("64101 Kansas City", "64101"),
-        Pair("65801 Springfield MO", "65801"),
-        Pair("60601 Chicago", "60601")
-    )
 
     // Compute Discovered Nearby Water Bodies sorted by Haversine Distance
     val discoveredWaters: List<DiscoveredWater> = remember(currentAnchor, selectedRadiusMiles, waterBodies) {
@@ -89,16 +85,6 @@ fun WaterDiscoveryScreen(
                 radiusMiles = selectedRadiusMiles
             )
         } ?: emptyList()
-    }
-
-    fun searchPlace(query: String) {
-        val resolved = WaterDiscoveryEngine.resolveLocation(query)
-        if (resolved == null) {
-            searchMessage = "\"${query.trim()}\" isn't in the app's place list yet. Try one of the places below. Full place search and device location are coming."
-        } else {
-            currentAnchor = resolved
-            searchMessage = null
-        }
     }
 
     Box(
@@ -165,12 +151,29 @@ fun WaterDiscoveryScreen(
                             }
                         }
                     }
-                    Text(
-                        text = "Device location is coming in a later update. For now, search a city or ZIP.",
-                        color = TextMuted,
-                        fontSize = 10.sp,
-                        lineHeight = 13.sp
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Button(
+                        onClick = { useMyLocation() },
+                        enabled = !locating,
+                        colors = ButtonDefaults.buttonColors(containerColor = NcLime, contentColor = NcBg),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().testTag("use_my_location")
+                    ) {
+                        Icon(Icons.Default.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (locating) "Finding you…" else "Use my location", fontWeight = FontWeight.Bold)
+                    }
+                    searchArea?.fix?.let { fix ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Phone position " + (fix.accuracyText?.let { "accurate to $it" } ?: "(accuracy unknown)") +
+                                (if (fix.lastKnown) " · last saved position" else ""),
+                            color = if (fix.isRough) StrikeAmber else TextMuted,
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp,
+                            modifier = Modifier.testTag("location_accuracy")
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -196,7 +199,7 @@ fun WaterDiscoveryScreen(
                             value = zipOrCityInput,
                             onValueChange = { zipOrCityInput = it },
                             placeholder = {
-                                Text("Enter Zip Code or City (e.g. 63101, Dallas)...", color = TextMuted, fontSize = 12.sp)
+                                Text("Or search a city, town or ZIP", color = TextMuted, fontSize = 12.sp)
                             },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = Color.Transparent,
@@ -207,12 +210,14 @@ fun WaterDiscoveryScreen(
                                 unfocusedTextColor = TextPrimary
                             ),
                             singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSearchPlace(zipOrCityInput) }),
                             modifier = Modifier.weight(1f)
                         )
                         if (zipOrCityInput.isNotBlank()) {
                             IconButton(
                                 onClick = {
-                                    searchPlace(zipOrCityInput)
+                                    onSearchPlace(zipOrCityInput)
                                 }
                             ) {
                                 Icon(Icons.Default.Search, contentDescription = "Locate", tint = NcLime, modifier = Modifier.size(20.dp))
@@ -220,49 +225,9 @@ fun WaterDiscoveryScreen(
                         }
                     }
 
-                    searchMessage?.let { msg ->
+                    locationMessage?.let { msg ->
                         Spacer(modifier = Modifier.height(6.dp))
-                        Text(text = msg, color = StrikeAmber, fontSize = 11.sp, lineHeight = 14.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Quick Location Suggestion Chips
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        quickLocations.forEach { loc ->
-                            val isSelected = currentAnchor?.zipCodeOrCity.equals(loc.second, ignoreCase = true)
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = {
-                                    zipOrCityInput = loc.second
-                                    searchPlace(loc.second)
-                                },
-                                label = {
-                                    Text(
-                                        text = loc.first,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = NcLime,
-                                    selectedLabelColor = NcBg,
-                                    containerColor = MarineSurfaceVariant,
-                                    labelColor = TextSecondary
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isSelected,
-                                    borderColor = if (isSelected) NcLime else MarineOutlineSubtle
-                                ),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
+                        Text(text = msg, color = StrikeAmber, fontSize = 11.sp, lineHeight = 14.sp, modifier = Modifier.testTag("location_message"))
                     }
                 }
             }
