@@ -130,6 +130,8 @@ dependencies {
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
   implementation(libs.play.services.location)
+  // Map: MapLibre (open source, no account or key). Satellite and topo from USGS, streets from OpenFreeMap.
+  implementation(libs.maplibre.android)
   implementation(libs.retrofit)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)

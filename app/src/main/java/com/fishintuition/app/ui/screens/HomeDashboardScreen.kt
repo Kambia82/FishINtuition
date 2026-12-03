@@ -33,6 +33,9 @@ import com.fishintuition.app.ui.theme.*
 @Composable
 fun HomeDashboardScreen(
     onNavigate: (NavigationDestination) -> Unit,
+    todaysWaterName: String? = null,
+    onResumeTodaysWater: () -> Unit = {},
+    onNotToday: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -82,6 +85,27 @@ fun HomeDashboardScreen(
                 fontSize = 12.sp,
                 lineHeight = 17.sp
             )
+            if (todaysWaterName != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = NcCardElevated,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, NcLime.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("At $todaysWaterName?", color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Button(
+                                onClick = onResumeTodaysWater,
+                                colors = ButtonDefaults.buttonColors(containerColor = NcLime, contentColor = NcBg)
+                            ) { Text("Start fishing", fontWeight = FontWeight.Bold) }
+                            Spacer(Modifier.width(8.dp))
+                            TextButton(onClick = onNotToday) { Text("Not today", color = TextSecondary) }
+                        }
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

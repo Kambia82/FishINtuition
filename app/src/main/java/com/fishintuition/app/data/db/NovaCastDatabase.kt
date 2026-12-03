@@ -11,8 +11,8 @@ import com.fishintuition.core.model.GamePlan
 import com.fishintuition.core.model.TackleItem
 
 @Database(
-    entities = [TackleItem::class, CatchLog::class, GamePlan::class],
-    version = 2,
+    entities = [TackleItem::class, CatchLog::class, GamePlan::class, SavedSpot::class],
+    version = 3,
     // Schemas are committed under app/schemas so every future change is reviewable
     // and migrations can be tested against the exact old shape.
     exportSchema = true
@@ -21,6 +21,7 @@ abstract class NovaCastDatabase : RoomDatabase() {
     abstract fun tackleDao(): TackleDao
     abstract fun catchDao(): CatchDao
     abstract fun gamePlanDao(): GamePlanDao
+    abstract fun savedSpotDao(): SavedSpotDao
 
     companion object {
         const val DATABASE_NAME = "fishintuition.db"
@@ -38,7 +39,7 @@ abstract class NovaCastDatabase : RoomDatabase() {
                     // old AI Studio app keep their own separate database.
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance
@@ -85,6 +86,17 @@ abstract class NovaCastDatabase : RoomDatabase() {
                 )
                 db.execSQL("DROP TABLE catch_logs")
                 db.execSQL("ALTER TABLE catch_logs_new RENAME TO catch_logs")
+            }
+        }
+
+        /** Version 3 adds the angler's saved spots (empty to start). */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `saved_spots` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`lat` REAL NOT NULL, `lon` REAL NOT NULL, `acres` REAL, `source` TEXT NOT NULL, `note` TEXT NOT NULL, " +
+                        "`savedAtMillis` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
             }
         }
 
