@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.CatchLog
+import com.example.data.model.NOT_SET
 import com.example.ui.theme.*
 import java.text.SimpleDateFormat
 import java.util.*
@@ -30,7 +31,7 @@ fun CatchLogScreen(
     modifier: Modifier = Modifier
 ) {
     val totalCatches = catches.size
-    val maxWeight = catches.maxOfOrNull { it.weightLbs } ?: 0f
+    val maxWeight = catches.mapNotNull { it.weightLbs }.maxOrNull() ?: 0f
     val topLure = catches.groupBy { it.lureUsed }.maxByOrNull { it.value.size }?.key ?: "N/A"
 
     LazyColumn(
@@ -123,7 +124,7 @@ fun CatchLogScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "NovaCast correlates your logged catches with exact atmospheric pressure and water clarity to reveal your personal strike formulas over time.",
+                        text = "Your catches are saved on this phone with the lure, time, and any conditions you had set. Look back to see what worked for you.",
                         color = TextSecondary,
                         fontSize = 11.sp,
                         lineHeight = 15.sp
@@ -220,7 +221,10 @@ fun CatchItemCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${catchLog.weightLbs} lbs • ${catchLog.lengthInches} inches",
+                            text = listOfNotNull(
+                                catchLog.weightLbs?.let { "$it lbs" },
+                                catchLog.lengthInches?.let { "$it inches" }
+                            ).ifEmpty { listOf("Size not recorded") }.joinToString(" • "),
                             color = HydroCyan,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -254,7 +258,11 @@ fun CatchItemCard(
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = "Telemetry: ${catchLog.waterTempF}°F • ${catchLog.barometricPressureInHg} inHg • ${catchLog.waterClarity}",
+                        text = "Conditions: " + listOfNotNull(
+                            catchLog.waterTempF?.let { "${it}°F" },
+                            catchLog.barometricPressureInHg?.let { "$it inHg" },
+                            catchLog.waterClarity
+                        ).ifEmpty { listOf(NOT_SET) }.joinToString(" • "),
                         color = StrikeAmber,
                         fontSize = 11.sp
                     )

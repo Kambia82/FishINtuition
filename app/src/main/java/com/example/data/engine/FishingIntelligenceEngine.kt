@@ -11,10 +11,9 @@ class FishingIntelligenceEngine {
         conditions: EnvironmentalConditions,
         userTackleBox: List<TackleItem>
     ): FishingRecommendation {
+        // Conditions the angler hasn't set are null: an unset value never triggers a rule.
         val waterTemp = conditions.waterTempF
-        val isOptimalTemp = waterTemp in species.minOptimalTempF..species.maxOptimalTempF
-        val isColdWater = waterTemp < species.minOptimalTempF
-        val isHotWater = waterTemp > species.maxOptimalTempF
+        val isColdWater = waterTemp != null && waterTemp < species.minOptimalTempF
 
         val isFallingPressure = conditions.pressureTrend == PressureTrend.FALLING_PREFRONTAL
         val isRisingPressure = conditions.pressureTrend == PressureTrend.RISING_POSTFRONTAL
@@ -98,17 +97,31 @@ class FishingIntelligenceEngine {
 
         // Color intelligence selection based on water clarity and cloud cover
         val (primaryColor, secColor) = when (conditions.waterClarity) {
+            null -> {
+                Pair(
+                    ColorRecommendation(
+                        name = "Green Pumpkin (natural)",
+                        colorHexes = listOf(0xFF334B35, 0xFF283618, 0xFF4A5D23),
+                        rationale = "Water clarity isn't set, so this is a safe all-round natural color. Set the water clarity for a better color pick."
+                    ),
+                    ColorRecommendation(
+                        name = "White / Chartreuse (bright)",
+                        colorHexes = listOf(0xFFF8FAFC, 0xFFA3E635, 0xFFFACC15),
+                        rationale = "If the water looks green or brown when you get there, switch to a brighter color so fish can see it."
+                    )
+                )
+            }
             WaterClarity.CRYSTAL_CLEAR -> {
                 Pair(
                     ColorRecommendation(
                         name = "Translucent Ghost & Natural Minnow",
                         colorHexes = listOf(0xFFB0BEC5, 0xFFECEFF1, 0xFF90A4AE),
-                        rationale = "Water visibility exceeds 5 feet. High transparency renders unnatural opaque paints suspicious. Translucent silver and smoky ghost bellies blend with ambient light."
+                        rationale = "In clear water fish get a good look at the lure. See-through and natural colors look most like real baitfish."
                     ),
                     ColorRecommendation(
                         name = "Green Pumpkin & Watermelon Seed",
                         colorHexes = listOf(0xFF334B35, 0xFF283618, 0xFF4A5D23),
-                        rationale = "Natural olive camouflage mimics crawfish and bottom darters without alerting hyper-vigilant sight feeders."
+                        rationale = "Natural greens and browns look like crawfish and small bottom fish."
                     )
                 )
             }
@@ -117,12 +130,12 @@ class FishingIntelligenceEngine {
                     ColorRecommendation(
                         name = "Sexy Shad & Pearl White",
                         colorHexes = listOf(0xFFE2E8F0, 0xFF38BDF8, 0xFFEAB308),
-                        rationale = "Stained green water filters out red spectra at 4 feet. Pearlescent white flanks with blue spine and yellow strike stripe flash maximum light displacement."
+                        rationale = "In slightly stained water, white and shad colors with a little flash are easy for fish to see without looking fake."
                     ),
                     ColorRecommendation(
                         name = "Firetiger / Chartreuse Perch",
                         colorHexes = listOf(0xFF84CC16, 0xFFF59E0B, 0xFFEF4444),
-                        rationale = "High-contrast fluorescent stripes stimulate aggressive territorial strikes when ambient light dims."
+                        rationale = "Brighter, high-contrast colors help when it is cloudy or the light is low."
                     )
                 )
             }
@@ -131,12 +144,12 @@ class FishingIntelligenceEngine {
                     ColorRecommendation(
                         name = "Black & Blue Contrast Silhouette",
                         colorHexes = listOf(0xFF0F172A, 0xFF1E3A8A, 0xFF0284C7),
-                        rationale = "In murky water, light scattering prevents color identification beyond 18 inches. Solid black with royal blue flakes casts the sharpest silhouette against filtered sky."
+                        rationale = "In murky water fish see shapes more than colors. Dark colors like black and blue make the clearest outline."
                     ),
                     ColorRecommendation(
                         name = "Solid Chartreuse & White Glow",
                         colorHexes = listOf(0xFFA3E635, 0xFFF8FAFC, 0xFFFACC15),
-                        rationale = "Fluorescent pigment wavelength penetrates turbid particulate matter best, giving trailing fish an unmistakable target."
+                        rationale = "Bright chartreuse and white are the other common choice in dirty water: easy to see up close."
                     )
                 )
             }
@@ -145,12 +158,12 @@ class FishingIntelligenceEngine {
                     ColorRecommendation(
                         name = "Midnight Black & Dark Junebug",
                         colorHexes = listOf(0xFF020617, 0xFF3B0764, 0xFF1E1B4B),
-                        rationale = "Zero ambient transparency. Solid black blocks all background light to create a hard edge. Fish lock on via lateral line sound and bite the black mass."
+                        rationale = "In muddy water fish find food mostly by feel and sound. A dark lure that thumps or rattles is easiest for them to find."
                     ),
                     ColorRecommendation(
                         name = "High-Visibility Fluorescent Orange / Chartreuse",
                         colorHexes = listOf(0xFFEA580C, 0xFFCA8A04, 0xFFE11D48),
-                        rationale = "Warm spectrum flash visible at point-blank range (under 6 inches) when lure bumps into cover."
+                        rationale = "Very bright colors can help fish spot the lure up close in muddy water."
                     )
                 )
             }
@@ -161,9 +174,9 @@ class FishingIntelligenceEngine {
             isFallingPressure ->
                 "High-Tempo Reaction Burn & Pause: Cast past ambush points. Retrieve aggressively with 2 sharp rod twitches every 4 turns, followed by a momentary half-second stall to induce reflexive reaction strikes."
             isRisingPressure ->
-                "Ultra-Slow Finesse Crawl & Dead-Stick: Bass and predators are glued to cover with pressurized swim bladders. Maintain bottom contact. Crawl 6 inches, then leave completely motionless for 5 to 8 full seconds. Most bites occur on the dead-stick."
+                "Ultra-Slow Finesse Crawl & Dead-Stick: After a cold front fish often hold tight to cover and bite less. Keep the lure on the bottom. Crawl 6 inches, then leave completely motionless for 5 to 8 full seconds. Most bites occur on the dead-stick."
             isColdWater ->
-                "Subtle Gliding Twitch with Extended 10-Second Pauses: Metabolism is depressed. Fish will not expend calories chasing fast baits. Suspend bait directly in their strike zone."
+                "Subtle Gliding Twitch with Extended 10-Second Pauses: Fish are sluggish in cold water and won't chase a fast lure. Keep it slow and in front of them."
             conditions.timeOfDay == TimeOfDay.DAWN || conditions.timeOfDay == TimeOfDay.DUSK ->
                 "Steady Rhythmic Cadence along Weed Edges: Maintain a walking rhythmic cadence with steady surface commotion. Pause when crossing current seams or dock shadows."
             else ->
@@ -180,16 +193,27 @@ class FishingIntelligenceEngine {
         }
 
         // Scientific Explanation
+        // Plain-language "why": only mentions conditions the angler actually set.
         val scienceExplanation = buildString {
-            append("Predatory Biology Analysis for ${species.commonName}: ")
-            if (isFallingPressure) {
-                append("The approaching barometric dip (${conditions.barometerInHg} inHg) decreases hydrostatic pressure on the fish's swim bladder, stimulating stomach enzymes and triggering an instinctive feeding binge before turbulent weather. ")
-            } else if (isRisingPressure) {
-                append("Post-frontal barometric high pressure (${conditions.barometerInHg} inHg) compresses internal swim bladders, creating physiological discomfort that drives ${species.commonName} deep into high-density shade cover, requiring tight-to-the-nose finesse presentations. ")
-            } else {
-                append("Stable barometric conditions (${conditions.barometerInHg} inHg) foster predictable territorial hunting patterns. ")
+            append("Why this pick for ${species.commonName}: ")
+            when {
+                isFallingPressure -> append("Anglers often see fish feed more actively as pressure falls before a front, so a faster lure that covers water comes first. ")
+                isRisingPressure -> append("After a front passes and pressure rises, fish often get less active and hold tight to cover, so slower, smaller lures come first. ")
+                conditions.pressureTrend != null -> append("Pressure is steady, so fish are usually in their normal spots for this time of year. ")
+                else -> append("Pressure trend isn't set, so this pick doesn't use it. ")
             }
-            append("In ${conditions.waterClarity.label.lowercase()} at ${conditions.waterTempF}°F water temperature, ")
+            if (waterTemp != null) {
+                append(
+                    when {
+                        isColdWater -> "At ${waterTemp}°F the water is colder than ${species.commonName} like, so slow down. "
+                        waterTemp > species.maxOptimalTempF -> "At ${waterTemp}°F the water is warm, so fish often go deeper or into shade in the middle of the day. "
+                        else -> "At ${waterTemp}°F the water is in a comfortable range for ${species.commonName}. "
+                    }
+                )
+            } else {
+                append("Water temperature isn't set. ")
+            }
+            conditions.waterClarity?.let { append("In ${it.label.lowercase()} water: ") }
             append(species.clarityBehavior)
         }
 
@@ -225,8 +249,6 @@ class FishingIntelligenceEngine {
         val ownedTopLure = matchedTackle.firstOrNull()
         val isOwned = ownedTopLure != null
 
-        val matchScore = if (isOwned) 98 else 88
-
         // Plan A, Plan B, Plan C Strategy Formations (§4 of NovaCast Bible v2.1)
         val planA = TacticalPlan(
             planLetter = "A",
@@ -236,7 +258,7 @@ class FishingIntelligenceEngine {
             lureWeight = weight,
             retrieveCadence = cadence,
             targetDepth = depthRange,
-            conditionTrigger = "Deploy during active feeding windows and stable/falling pressure (${conditions.barometerInHg} inHg)",
+            conditionTrigger = "Start here. Give it 20 to 30 minutes, moving along the bank, before switching.",
             isOwnedInBox = isOwned,
             ownedItemName = ownedTopLure?.name
         )
@@ -262,7 +284,7 @@ class FishingIntelligenceEngine {
             lureWeight = "1/10 oz - 1/8 oz",
             retrieveCadence = "Dead-stick bottom crawl: 6-inch sweep, then 8 to 10 full seconds of complete stillness.",
             targetDepth = "Deepest shaded structure / base of drop-offs (12 to 24 ft)",
-            conditionTrigger = "Mandatory emergency pivot if no strikes occur within 45 minutes or under bluebird skies",
+            conditionTrigger = "Try this if Plans A and B get no bites, or on a bright, clear day after a front",
             isOwnedInBox = matchedTackle.any { it.category.contains("Plastic", ignoreCase = true) || it.category.contains("Jig", ignoreCase = true) },
             ownedItemName = matchedTackle.find { it.category.contains("Plastic", ignoreCase = true) || it.category.contains("Jig", ignoreCase = true) }?.name
         )
@@ -275,37 +297,37 @@ class FishingIntelligenceEngine {
                 simpleHeadline = if (isOwned) "Tie on your ${ownedTopLure?.name}" else "Tie on a 5\" Green Pumpkin Senko or Texas-Rig Worm",
                 castWhereTip = "Aim at shaded corners: right along dock walkways, lily pad edges, or downed trees. Bass never sit in bare open water under direct sunlight.",
                 howToWorkIt = "1. Cast out. 2. Don't touch the reel—count to 8 while it sinks. 3. Watch your line for a subtle jump or sideways twitch. 4. Slowly lift your rod tip, reel down, and repeat.",
-                beginnerConfidenceRating = if (isOwned) "Owned In Tackle Box / Highest Confidence" else "Highest Confidence / Catches bass anywhere in America"
+                beginnerConfidenceRating = if (isOwned) "You already own this one" else "A common, simple beginner choice"
             )
             "smallmouth_bass" -> BeginnerDirectGuidance(
                 simpleHeadline = if (isOwned) "Tie on your ${ownedTopLure?.name}" else "Tie on a 1/10 oz Ned Rig with mushroom head",
                 castWhereTip = "Cast onto rocky points, gravel banks, or current breaks behind large boulders.",
                 howToWorkIt = "Drag the jig 6 inches across the bottom rocks, then PAUSE for 5 full seconds. The buoyant tail stands straight up off bottom. Smallies inhale it while it's sitting still.",
-                beginnerConfidenceRating = "Easiest smallmouth bite / Fish hook themselves"
+                beginnerConfidenceRating = "A common, simple beginner choice"
             )
             "black_crappie", "bluegill" -> BeginnerDirectGuidance(
                 simpleHeadline = "Live Cricket or Worm under a small clip-on bobber (set 3 ft deep)",
                 castWhereTip = "Cast 2 feet away from dock pilings, brush piles, or flooded willows.",
                 howToWorkIt = "Let the bobber settle. If it doesn't plunge under in 30 seconds, reel 2 turns and pause. When the bobber disappears completely, lift your rod smoothly.",
-                beginnerConfidenceRating = "Instant action / Guaranteed strikes for kids and beginners"
+                beginnerConfidenceRating = "Simple and good for kids and beginners"
             )
             "channel_catfish" -> BeginnerDirectGuidance(
                 simpleHeadline = "Fresh Chicken Liver on a #2 Circle Hook with 1/2 oz egg sinker",
                 castWhereTip = "Cast into the deepest hole you can reach from the bank, especially where a creek feeds in.",
                 howToWorkIt = "Cast out, reel in the slack, and set the rod in a bank holder or fork stick. Catfish bite by scent. When the rod bends double, DON'T hookset hard—just reel steadily.",
-                beginnerConfidenceRating = "Zero casting effort / Proven bank producer"
+                beginnerConfidenceRating = "Simple: cast it out and wait"
             )
             "rainbow_trout", "brown_trout" -> BeginnerDirectGuidance(
                 simpleHeadline = "Rooster Tail Inline Spinner (1/8 oz, Brown or Gold)",
                 castWhereTip = "Cast 45 degrees upstream and let the current sweep the spinner past boulder shadows.",
                 howToWorkIt = "Start reeling immediately at a medium-slow pace just fast enough to feel the blade thump in your rod handle. Trout strike out of pure reflex.",
-                beginnerConfidenceRating = "Cast-and-reel simplicity / High hookup rate"
+                beginnerConfidenceRating = "Simple: cast and reel"
             )
             else -> BeginnerDirectGuidance(
                 simpleHeadline = if (isOwned) "Tie on your ${ownedTopLure?.name}" else "Tie on a 3\" Paddle Tail Swimbait on a 1/4 oz jighead",
                 castWhereTip = "Fan cast along the edge where dark water transitions to green shallows.",
                 howToWorkIt = "Simple steady retrieve. Count 3 seconds after it hits the water, then turn the handle at a calm walking pace.",
-                beginnerConfidenceRating = "Universal search bait / Beginner friendly"
+                beginnerConfidenceRating = "A good all-round lure to start with"
             )
         }
 
@@ -324,13 +346,11 @@ class FishingIntelligenceEngine {
             scientificExplanation = scienceExplanation,
             biologicalPredatorFact = biologicalFact,
             riggingSpecs = rigging,
-            matchScorePercent = matchScore,
             matchedTackleFromBox = matchedTackle,
             beginnerGuidance = beginnerGuide,
             tacticalPlans = tacticalPlans,
             isPrimaryLureOwnedInTackleBox = isOwned,
-            ownedLureName = ownedTopLure?.name,
-            dataProvenance = "Multi-Variable Biological & Meteorological Matrix"
+            ownedLureName = ownedTopLure?.name
         )
     }
 
@@ -351,7 +371,8 @@ class FishingIntelligenceEngine {
                     (species.category.contains("Trout") && nameAndCategory.contains("trout")) ||
                     (species.category.contains("Catfish") && nameAndCategory.contains("catfish"))
 
-            val matchesClarity = item.bestWaterClarity.contains("Any", ignoreCase = true) ||
+            val matchesClarity = conditions.waterClarity == null ||
+                    item.bestWaterClarity.contains("Any", ignoreCase = true) ||
                     (conditions.waterClarity == WaterClarity.CRYSTAL_CLEAR && item.bestWaterClarity.contains("Clear", ignoreCase = true)) ||
                     (conditions.waterClarity == WaterClarity.STAINED && (item.bestWaterClarity.contains("Stained", ignoreCase = true) || item.bestWaterClarity.contains("Clear", ignoreCase = true))) ||
                     (conditions.waterClarity == WaterClarity.MURKY && (item.bestWaterClarity.contains("Murky", ignoreCase = true) || item.bestWaterClarity.contains("Stained", ignoreCase = true))) ||
@@ -369,7 +390,7 @@ class FishingIntelligenceEngine {
                 quickDiagnosis = "Fish are either suspended off structure due to a frontal shift, or your retrieve speed is mismatched with current water temperature metabolism.",
                 immediateAdjustment = "Slow your retrieve speed by 50% immediately. Let your lure sit completely dead on the bottom for an 8-count before touching it.",
                 recommendedLureSwap = "Downsize to a 1/10 oz Ned Rig or Weightless Wacky-Rigged Senko.",
-                rationale = "When predators refuse reaction baits, a motionless finesse profile falling vertically right into their primary cone of vision triggers involuntary suction feeding.",
+                rationale = "When fish won't chase, a small, slow lure that sits in front of them often gets bit.",
                 voiceInstruction = "Retrieve coach: Nothing is biting. Slow your retrieve cadence by half immediately. Count four seconds between rod twitches and let the bait dead stick on the bottom. If still quiet, downsize to a Ned Rig or Senko from your box."
             ),
             TacticalAdaptation(
@@ -379,7 +400,7 @@ class FishingIntelligenceEngine {
                 immediateAdjustment = "Trim 1 inch off your soft plastic bait body to move the hook closer to the tail, or add a trailer hook to your spinnerbait/chatterbait.",
                 recommendedLureSwap = "Switch to a smaller 3\" profile or add an unscented fluorocarbon stinger hook.",
                 rationale = "Condensing the bait mass ensures that when the fish vacuums the tail end, the hook point penetrates the corner of the jaw.",
-                voiceInstruction = "Short strikes detected. Trim one inch off your trailer body or downsize your lure profile by one size. Also pause for half a second before setting the hook to let them turn."
+                voiceInstruction = "Getting short strikes? Trim one inch off your trailer body or downsize your lure profile by one size. Also pause for half a second before setting the hook to let them turn."
             ),
             TacticalAdaptation(
                 id = "water_turned_muddy",
@@ -387,7 +408,7 @@ class FishingIntelligenceEngine {
                 quickDiagnosis = "Incoming storm runoff or boat churn dropped visibility under 1 foot. Sight feeding is completely shut down.",
                 immediateAdjustment = "Move right up against hard shoreline banks or culvert current seams. Swap out natural translucent colors immediately.",
                 recommendedLureSwap = "Solid Black/Blue ChatterBait with heavy thumping paddle tail, or a loud rattle-chamber squarebill.",
-                rationale = "Lateral-line neuromast cells are now the predator's only tracking mechanism. High-amplitude vibration and pitch-black silhouettes are mandatory.",
+                rationale = "In muddy water fish rely on feeling vibration more than sight, so lures that thump and dark outlines help.",
                 voiceInstruction = "Water has gotten muddy. Put away translucent colors. Tie on your black and blue chatterbait or squarebill with heavy vibration so the fish can find it through their lateral line."
             ),
             TacticalAdaptation(
@@ -396,7 +417,7 @@ class FishingIntelligenceEngine {
                 quickDiagnosis = "Bright high-sun penetration forces gamefish into dark shaded pockets or tight against deep structure stems.",
                 immediateAdjustment = "Target the darkest 5% of available cover: skip underneath covered boat docks, thick overhanging willows, or heavy weed mats.",
                 recommendedLureSwap = "Compact heavy tungsten Texas Rig or Punch Jig (1/2 to 1 oz) with small craw.",
-                rationale = "Fish lack eyelids; direct bluebird sunlight causes pupil dilation stress. They position directly with their backs touching shade ceilings.",
+                rationale = "On bright days many fish move into shade and tight to cover, so put the lure where it's darkest.",
                 voiceInstruction = "Bright sun has locked the fish into heavy shade. Look for boat slips, overhanging trees, or dense weed mats. Punch tight into the thickest shadows with a compact jig."
             ),
             TacticalAdaptation(

@@ -32,7 +32,7 @@ import com.example.ui.theme.*
  * - Real-time local conditions (Temp, Wind, Pressure, Sky).
  * - In-situ Angler Water Clarity Observation selector with explicit disclaimer.
  * - Active session status & instant "Fish on!" logger.
- * - Direct launcher for Hands-Free AI Assistant.
+ * - Direct launcher for the hands-free voice coach.
  * - Real-time tactical troubleshooting for tough bites.
  */
 @Composable
@@ -232,7 +232,7 @@ fun OnTheBankScreen(
                             Icon(Icons.Default.Cloud, contentDescription = null, tint = HydroCyan, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "LOCAL BANK WEATHER & TELEMETRY",
+                                text = "YOUR CONDITIONS",
                                 color = HydroCyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
@@ -244,7 +244,7 @@ fun OnTheBankScreen(
                             color = Color.White.copy(alpha = 0.05f)
                         ) {
                             Text(
-                                text = "Live Conditions",
+                                text = "Set by you",
                                 color = TextMuted,
                                 fontSize = 9.sp,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -266,8 +266,8 @@ fun OnTheBankScreen(
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text("AIR & WATER TEMP", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text("${conditions.waterTempF}°F water", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text("${conditions.airTempF}°F air", color = TextSecondary, fontSize = 10.sp)
+                                Text(conditions.waterTempF?.let { "${it}°F water" } ?: "Water: $NOT_SET", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(conditions.airTempF?.let { "${it}°F air" } ?: "Air: $NOT_SET", color = TextSecondary, fontSize = 10.sp)
                             }
                         }
 
@@ -279,8 +279,8 @@ fun OnTheBankScreen(
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text("WIND & SKY", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text("${conditions.windSpeedMph} mph", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(conditions.skyCover, color = TextSecondary, fontSize = 10.sp)
+                                Text(conditions.windSpeedMph?.let { "$it mph" } ?: "Wind: $NOT_SET", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(conditions.skyCover ?: "Sky: $NOT_SET", color = TextSecondary, fontSize = 10.sp)
                             }
                         }
 
@@ -292,8 +292,8 @@ fun OnTheBankScreen(
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text("BAROMETER", color = TextMuted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(2.dp))
-                                Text("${conditions.barometerInHg} inHg", color = StrikeAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(conditions.pressureTrend.label, color = StrikeAmber.copy(alpha = 0.8f), fontSize = 10.sp)
+                                Text(conditions.barometerInHg?.let { "$it inHg" } ?: NOT_SET, color = StrikeAmber, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(conditions.pressureTrend?.label ?: "Trend: $NOT_SET", color = StrikeAmber.copy(alpha = 0.8f), fontSize = 10.sp)
                             }
                         }
                     }
@@ -356,7 +356,7 @@ fun OnTheBankScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "Current Bank Clarity: ${conditions.waterClarity.label}",
+                        text = "Water clarity: ${conditions.waterClarity?.label ?: "$NOT_SET (tap one)"}",
                         color = TextPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -468,7 +468,7 @@ fun OnTheBankScreen(
                                 imageVector = if (isListening) Icons.Default.GraphicEq
                                 else if (isSpeaking) Icons.Default.VolumeUp
                                 else Icons.Default.Mic,
-                                contentDescription = "Hands-Free Voice AI",
+                                contentDescription = "Hands-free voice coach",
                                 tint = if (isListening) NcLime else if (isSpeaking) StrikeAmber else HydroCyan,
                                 modifier = Modifier.size(28.dp)
                             )
@@ -479,7 +479,7 @@ fun OnTheBankScreen(
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "HANDS-FREE AI ASSISTANT",
+                                    text = "HANDS-FREE VOICE COACH",
                                     color = if (isSpeaking) StrikeAmber else HydroCyan,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,

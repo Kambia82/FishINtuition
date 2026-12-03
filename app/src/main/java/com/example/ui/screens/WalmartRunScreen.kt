@@ -96,7 +96,7 @@ fun WalmartRunScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "You do not need to spend $300 at a specialty shop to catch fish. Here is the realistic starting list you can grab at any Walmart sporting goods counter right now.",
+                        text = "You don't need expensive gear to catch fish. Here is a simple starting list you can find at most stores with a fishing aisle. Prices vary by store, so none are listed.",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 16.sp
@@ -179,19 +179,6 @@ fun RetailerGearCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = NcCardElevated,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NcBorder)
-                ) {
-                    Text(
-                        text = item.typicalPrice,
-                        color = CatchGreen,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

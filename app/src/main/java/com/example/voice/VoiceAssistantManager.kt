@@ -162,12 +162,12 @@ class VoiceAssistantManager(private val context: Context) : TextToSpeech.OnInitL
         query: String,
         targetSpeciesName: String,
         waterName: String,
-        recommendedLure: String,
+        recommendedLure: String?,
         alternateLure: String? = null,
         topTackleMatched: String?,
-        waterTemp: Int,
-        barometer: Double,
-        pressureTrend: String,
+        waterTemp: Int?,
+        barometer: Double?,
+        pressureTrend: String?,
         customTriggers: List<CustomVoiceTrigger> = DefaultVoiceTriggers.createDefaults(),
         onLogCatchRequested: () -> Unit,
         onSpeciesChangeRequested: (String) -> Unit
@@ -186,38 +186,47 @@ class VoiceAssistantManager(private val context: Context) : TextToSpeech.OnInitL
         when {
             // 1. What are they biting / Lure & presentation recommendation
             matches(VoiceActionIntent.LURE_RECOMMENDATION) -> {
-                val boxMatchText = if (topTackleMatched != null) {
-                    "From your tackle box, throw your $topTackleMatched. It matches today's clarity perfectly."
-                } else {
-                    "Throw a $recommendedLure."
+                val response = when {
+                    topTackleMatched != null -> "From your tackle box, try your $topTackleMatched for $targetSpeciesName."
+                    recommendedLure != null -> "For $targetSpeciesName, start with a $recommendedLure."
+                    else -> "Your plan is still loading. Check the lure card on screen."
                 }
-                val response = "$boxMatchText At $waterName for $targetSpeciesName, work the 4 to 8 foot drop-offs with steady pauses near shade."
                 speak(response)
             }
 
             // 2. Tough bite / Nothing is biting
             matches(VoiceActionIntent.NOTHING_BITING) -> {
-                val response = "Audio Retrieve Coach activated. Slow down your retrieve cadence by half immediately. Count four seconds between rod twitches and let the bait dead-stick on the bottom. If still quiet, downsize your lure profile by one size."
+                val response = "Slow down your retrieve cadence by half immediately. Count four seconds between rod twitches and let the bait dead-stick on the bottom. If still quiet, downsize your lure profile by one size."
                 _activeCadenceCoachText.value = "Slow crawl 2 ft... PAUSE 4 SECONDS... subtle twitch... PAUSE..."
                 speak(response)
             }
 
             // 3. Change cadence / retrieve rhythm
             matches(VoiceActionIntent.CHANGE_CADENCE) -> {
-                val response = "Switch to an erratic burn-and-kill rhythm. Turn the reel handle 3 fast rotations, then pause for a 2-count. Most reactive strikes will occur on the sudden deceleration."
+                val response = "Switch to an erratic burn-and-kill rhythm. Turn the reel handle 3 fast rotations, then pause for a 2-count. Fish often bite right as it stops."
                 _activeCadenceCoachText.value = "Burn 3 cranks >> KILL & PAUSE 2 SEC >> Repeat"
                 speak(response)
             }
 
             // 4. Fish on! / Log catch
             matches(VoiceActionIntent.LOG_CATCH) -> {
-                speak("Fish on! Great catch! I am opening your catch logger now with current time, barometric pressure of $barometer inHg, and water temperature of $waterTemp degrees pre-filled.")
+                speak("Fish on! Opening your catch log.")
                 onLogCatchRequested()
             }
 
-            // 5. Check live conditions
+            // 5. Read back the conditions the angler set
             matches(VoiceActionIntent.CHECK_CONDITIONS) -> {
-                val response = "Current conditions at $waterName: Water temperature is $waterTemp degrees Fahrenheit. Barometric pressure is $barometer inches with a $pressureTrend. Prime feeding window is active."
+                // Only says what the angler has set; the app has no live weather yet.
+                val parts = listOfNotNull(
+                    waterTemp?.let { "water temperature $it degrees" },
+                    barometer?.let { "pressure $it inches" },
+                    pressureTrend?.let { "pressure $it" }
+                )
+                val response = if (parts.isEmpty()) {
+                    "You haven't set any conditions for $waterName yet. Tap the conditions button to add what you see."
+                } else {
+                    "Conditions you set for $waterName: ${parts.joinToString(", ")}."
+                }
                 speak(response)
             }
 
@@ -226,15 +235,18 @@ class VoiceAssistantManager(private val context: Context) : TextToSpeech.OnInitL
                 val response = if (topTackleMatched != null) {
                     "Your best matching gear in your tackle box right now is your $topTackleMatched, ready to cast."
                 } else {
-                    "Check your tackle box tab to verify you have the recommended lure class for today's clarity."
+                    "Nothing in your tackle box matches this plan yet. Add your lures in the Tackle Box tab."
                 }
                 speak(response)
             }
 
             // 7. Backup Plan B
             matches(VoiceActionIntent.BACKUP_PLAN) -> {
-                val alt = alternateLure ?: "Texas-Rigged Stick Worm"
-                val response = "Backup Plan B: Switch to your $alt. If the aggressive bite has shut down, switching to a slower falling profile often triggers stubborn fish."
+                val response = if (alternateLure != null) {
+                    "Plan B: switch to a $alternateLure. If they stopped chasing, a slower lure often helps."
+                } else {
+                    "Plan B: slow down and try a smaller lure."
+                }
                 speak(response)
             }
 
@@ -250,7 +262,7 @@ class VoiceAssistantManager(private val context: Context) : TextToSpeech.OnInitL
             normalized.contains("pike") -> onSpeciesChangeRequested("northern_pike")
 
             else -> {
-                val response = "NovaCast listening. You can ask: 'What are they biting?', 'Nothing is biting', 'Change cadence', 'Check conditions', or shout 'Fish on!' to log your catch."
+                val response = "FishINtuition is listening. You can ask: 'What are they biting?', 'Nothing is biting', 'Change cadence', 'Check conditions', or shout 'Fish on!' to log your catch."
                 speak(response)
             }
         }

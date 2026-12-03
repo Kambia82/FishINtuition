@@ -20,7 +20,26 @@ enum class TimeOfDay(val label: String) {
     MIDDAY("Midday (11 AM - 3 PM)"),
     AFTERNOON("Afternoon (3 PM - 6 PM)"),
     DUSK("Dusk / Golden Hour"),
-    NIGHT("Night / Twilight")
+    NIGHT("Night / Twilight");
+
+    companion object {
+        /**
+         * Rough time-of-day slot from the phone's clock. Clock hours only:
+         * real sunrise and sunset for the angler's location come later, so
+         * "dawn" and "dusk" here are approximate.
+         */
+        fun fromHour(hour: Int): TimeOfDay = when (hour) {
+            in 5..6 -> DAWN
+            in 7..10 -> MORNING
+            in 11..14 -> MIDDAY
+            in 15..17 -> AFTERNOON
+            in 18..19 -> DUSK
+            else -> NIGHT
+        }
+
+        fun fromClock(): TimeOfDay =
+            fromHour(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+    }
 }
 
 enum class Season(val label: String) {
@@ -34,45 +53,31 @@ enum class Season(val label: String) {
     WINTER("Winter (Metabolic Slowdown / Deep)")
 }
 
-data class SolunarPeriod(
-    val name: String,             // e.g. "Major Window 1 (Overhead Transit)"
-    val timeRange: String,        // e.g. "7:15 AM - 9:15 AM"
-    val durationHours: Double,    // 2.0 or 1.0
-    val intensity: String,        // "Peak Feeding Window" or "Minor Transition Feeding"
-    val astronomicalBasis: String // "Moon Transit Overhead"
-)
-
-enum class MoonPhase(val label: String, val iconSymbol: String, val illuminationPercent: Int) {
-    NEW_MOON("New Moon", "🌑", 0),
-    WAXING_CRESCENT("Waxing Crescent", "🌒", 25),
-    FIRST_QUARTER("First Quarter", "🌓", 50),
-    WAXING_GIBBOUS("Waxing Gibbous", "🌔", 75),
-    FULL_MOON("Full Moon", "🌕", 100),
-    WANING_GIBBOUS("Waning Gibbous", "🌖", 75),
-    LAST_QUARTER("Last Quarter", "🌗", 50),
-    WANING_CRESCENT("Waning Crescent", "🌘", 25)
+/**
+ * What the app actually knows about today's conditions.
+ *
+ * Every value is either something the angler entered, or `null` (not set).
+ * Nothing here is a default dressed up as a measurement: there is no weather
+ * service, moon or solunar calculation behind it yet. Time of day starts from
+ * the phone's clock, and the angler can change it.
+ */
+data class EnvironmentalConditions(
+    val waterTempF: Int? = null,
+    val airTempF: Int? = null,
+    val barometerInHg: Double? = null,
+    val pressureTrend: PressureTrend? = null,
+    val waterClarity: WaterClarity? = null,
+    val timeOfDay: TimeOfDay = TimeOfDay.fromClock(),
+    val season: Season? = null,
+    val windSpeedMph: Int? = null,
+    val skyCover: String? = null
+) {
+    /** True when the angler hasn't entered any water or weather values yet. */
+    val nothingSet: Boolean
+        get() = waterTempF == null && airTempF == null && barometerInHg == null &&
+            pressureTrend == null && waterClarity == null && season == null &&
+            windSpeedMph == null && skyCover == null
 }
 
-data class EnvironmentalConditions(
-    val waterTempF: Int = 68,
-    val airTempF: Int = 72,
-    val barometerInHg: Double = 29.92,
-    val pressureTrend: PressureTrend = PressureTrend.FALLING_PREFRONTAL,
-    val waterClarity: WaterClarity = WaterClarity.STAINED,
-    val timeOfDay: TimeOfDay = TimeOfDay.MORNING,
-    val season: Season = Season.PRE_SPAWN,
-    val windSpeedMph: Int = 8,
-    val skyCover: String = "Partly Cloudy",
-    val solunarRating: Float = 8.6f,
-    val solunarWindow: String = "Major Feeding Window: 7:15 AM - 9:30 AM (Peak Solunar & Falling Barometer)",
-    val moonPhase: MoonPhase = MoonPhase.FULL_MOON,
-    val majorWindows: List<SolunarPeriod> = listOf(
-        SolunarPeriod("Major Window 1", "7:15 AM - 9:30 AM", 2.25, "Peak Feeding Window", "Moon Transit Overhead"),
-        SolunarPeriod("Major Window 2", "7:45 PM - 9:45 PM", 2.0, "Substantial Activity", "Moon Underfoot Transit")
-    ),
-    val minorWindows: List<SolunarPeriod> = listOf(
-        SolunarPeriod("Minor Window 1", "1:20 AM - 2:20 AM", 1.0, "Moderate Feeding", "Moonrise Period"),
-        SolunarPeriod("Minor Window 2", "1:50 PM - 2:50 PM", 1.0, "Moderate Feeding", "Moonset Period")
-    ),
-    val dataProvenance: String = "Calculated Astronomical & Meteorological Model"
-)
+/** Shared wording for a value the app doesn't have. */
+const val NOT_SET = "Not set"

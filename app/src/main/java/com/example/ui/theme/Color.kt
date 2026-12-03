@@ -15,7 +15,7 @@ val NcLimeDim = Color(0xFF78C000)
 val NcLimeGlow = Color(0x339EFF00)       // 20% alpha glow
 
 val HydroCyan = Color(0xFF00E5FF)        // High-contrast electric cyan (Water / Depth)
-val StrikeAmber = Color(0xFFFFB300)      // Barometer alert / Solunar feeding peak
+val StrikeAmber = Color(0xFFFFB300)      // Barometer / alert accent
 val CatchGreen = Color(0xFF00E676)       // Catch confirmed / Success
 val WarningRed = Color(0xFFFF5252)       // Lockjaw front / Bad weather warning
 

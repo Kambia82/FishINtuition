@@ -17,7 +17,7 @@ data class BeginnerDirectGuidance(
     val simpleHeadline: String,       // e.g. "Tie on a 5\" Green Pumpkin Senko with a #3/0 hook"
     val castWhereTip: String,         // e.g. "Cast into the shaded corner next to that dock or fallen tree."
     val howToWorkIt: String,          // e.g. "Cast out. Don't touch the reel for 10 seconds. Watch your line for a twitch. Slowly lift your rod tip."
-    val beginnerConfidenceRating: String // "Easiest to catch fish with / 95% Confidence"
+    val beginnerConfidenceRating: String // Plain note, e.g. "A common, simple beginner choice". Never a made-up score.
 )
 
 data class TacticalPlan(
@@ -48,13 +48,11 @@ data class FishingRecommendation(
     val scientificExplanation: String,
     val biologicalPredatorFact: String,
     val riggingSpecs: RiggingSpecs,
-    val matchScorePercent: Int,
     val matchedTackleFromBox: List<TackleItem> = emptyList(),
     val beginnerGuidance: BeginnerDirectGuidance,
     val tacticalPlans: List<TacticalPlan> = emptyList(),
     val isPrimaryLureOwnedInTackleBox: Boolean = false,
-    val ownedLureName: String? = null,
-    val dataProvenance: String = "Multi-Variable Biological & Meteorological Matrix"
+    val ownedLureName: String? = null
 )
 
 data class TacticalAdaptation(

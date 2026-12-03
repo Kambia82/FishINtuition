@@ -207,8 +207,9 @@ fun ConditionsEditorDialog(
     onSave: (EnvironmentalConditions) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var waterTemp by remember { mutableStateOf(initialConditions.waterTempF.toFloat()) }
-    var barometer by remember { mutableStateOf(initialConditions.barometerInHg.toFloat()) }
+    // Null = "Not set". Nothing is pre-filled with a pretend reading.
+    var waterTemp by remember { mutableStateOf(initialConditions.waterTempF?.toFloat()) }
+    var barometer by remember { mutableStateOf(initialConditions.barometerInHg?.toFloat()) }
     var selectedTrend by remember { mutableStateOf(initialConditions.pressureTrend) }
     var selectedClarity by remember { mutableStateOf(initialConditions.waterClarity) }
     var selectedTime by remember { mutableStateOf(initialConditions.timeOfDay) }
@@ -231,17 +232,23 @@ fun ConditionsEditorDialog(
                 ) {
                     Column {
                         Text(
-                            text = "LIVE ENVIRONMENTAL TELEMETRY",
+                            text = "YOUR OBSERVATIONS",
                             color = StrikeAmber,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.sp
                         )
                         Text(
-                            text = "Adjust Water & Weather",
+                            text = "Water & Weather",
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Set only what you know. Anything left \"Not set\" is ignored. Tap a selected chip again to clear it.",
+                            color = TextSecondary,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp
                         )
                     }
                     IconButton(onClick = onDismiss) {
@@ -263,14 +270,20 @@ fun ConditionsEditorDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Water Temperature", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text("${waterTemp.toInt()}°F", color = HydroCyan, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                Text(waterTemp?.let { "${it.toInt()}°F" } ?: NOT_SET, color = if (waterTemp != null) HydroCyan else TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Black)
                             }
-                            Slider(
-                                value = waterTemp,
-                                onValueChange = { waterTemp = it },
-                                valueRange = 36f..90f,
-                                colors = SliderDefaults.colors(thumbColor = HydroCyan, activeTrackColor = HydroCyan)
-                            )
+                            val wt = waterTemp
+                            if (wt != null) {
+                                Slider(
+                                    value = wt,
+                                    onValueChange = { waterTemp = it },
+                                    valueRange = 33f..95f,
+                                    colors = SliderDefaults.colors(thumbColor = HydroCyan, activeTrackColor = HydroCyan)
+                                )
+                                TextButton(onClick = { waterTemp = null }) { Text("Clear", fontSize = 12.sp, color = TextSecondary) }
+                            } else {
+                                TextButton(onClick = { waterTemp = 60f }) { Text("Set water temperature", fontSize = 12.sp, color = HydroCyan) }
+                            }
                         }
                     }
 
@@ -282,14 +295,20 @@ fun ConditionsEditorDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text("Barometric Pressure", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Text(String.format(java.util.Locale.US, "%.2f inHg", barometer), color = StrikeAmber, fontSize = 14.sp, fontWeight = FontWeight.Black)
+                                Text(barometer?.let { String.format(java.util.Locale.US, "%.2f inHg", it) } ?: NOT_SET, color = if (barometer != null) StrikeAmber else TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Black)
                             }
-                            Slider(
-                                value = barometer,
-                                onValueChange = { barometer = it },
-                                valueRange = 29.60f..30.40f,
-                                colors = SliderDefaults.colors(thumbColor = StrikeAmber, activeTrackColor = StrikeAmber)
-                            )
+                            val bp = barometer
+                            if (bp != null) {
+                                Slider(
+                                    value = bp,
+                                    onValueChange = { barometer = it },
+                                    valueRange = 29.20f..30.80f,
+                                    colors = SliderDefaults.colors(thumbColor = StrikeAmber, activeTrackColor = StrikeAmber)
+                                )
+                                TextButton(onClick = { barometer = null }) { Text("Clear", fontSize = 12.sp, color = TextSecondary) }
+                            } else {
+                                TextButton(onClick = { barometer = 30.00f }) { Text("Set pressure (from a weather app)", fontSize = 12.sp, color = StrikeAmber) }
+                            }
                             Spacer(modifier = Modifier.height(4.dp))
                             Text("Barometric Trend:", color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(4.dp))
@@ -303,7 +322,7 @@ fun ConditionsEditorDialog(
                                     val isSelected = trend == selectedTrend
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = { selectedTrend = trend },
+                                        onClick = { selectedTrend = if (isSelected) null else trend },
                                         label = { Text(trend.label, fontSize = 11.sp) },
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = StrikeAmber,
@@ -333,7 +352,7 @@ fun ConditionsEditorDialog(
                                     val isSelected = clarity == selectedClarity
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = { selectedClarity = clarity },
+                                        onClick = { selectedClarity = if (isSelected) null else clarity },
                                         label = { Text(clarity.label, fontSize = 11.sp) },
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = HydroCyan,
@@ -351,7 +370,7 @@ fun ConditionsEditorDialog(
                     // Time of Day
                     item {
                         Column {
-                            Text("Time of Day", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Time of Day (from your phone clock)", color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.height(6.dp))
                             Row(
                                 modifier = Modifier
@@ -393,7 +412,7 @@ fun ConditionsEditorDialog(
                                     val isSelected = s == selectedSeason
                                     FilterChip(
                                         selected = isSelected,
-                                        onClick = { selectedSeason = s },
+                                        onClick = { selectedSeason = if (isSelected) null else s },
                                         label = { Text(s.label, fontSize = 11.sp) },
                                         colors = FilterChipDefaults.filterChipColors(
                                             selectedContainerColor = HydroCyan,
@@ -413,10 +432,10 @@ fun ConditionsEditorDialog(
 
                 Button(
                     onClick = {
-                        val roundedBarometer = Math.round(barometer * 100.0) / 100.0
+                        val roundedBarometer = barometer?.let { Math.round(it * 100.0) / 100.0 }
                         onSave(
                             initialConditions.copy(
-                                waterTempF = waterTemp.toInt(),
+                                waterTempF = waterTemp?.toInt(),
                                 barometerInHg = roundedBarometer,
                                 pressureTrend = selectedTrend,
                                 waterClarity = selectedClarity,
@@ -429,7 +448,7 @@ fun ConditionsEditorDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = StrikeAmber, contentColor = MarineDeep),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Apply Live Conditions", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Save", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -667,17 +686,18 @@ fun AddTackleDialog(
 fun LogCatchDialog(
     currentSpeciesName: String,
     currentWaterName: String,
-    currentTemp: Int,
-    currentBarometer: Double,
-    onSaveCatch: (species: String, weight: Float, length: Float, lure: String, color: String, water: String, notes: String) -> Unit,
+    currentTemp: Int?,
+    currentBarometer: Double?,
+    onSaveCatch: (species: String, weight: Float?, length: Float?, lure: String, color: String, water: String, notes: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var species by remember { mutableStateOf(currentSpeciesName) }
-    var weightText by remember { mutableStateOf("3.5") }
-    var lengthText by remember { mutableStateOf("18.0") }
-    var lure by remember { mutableStateOf("ChatterBait Bladed Jig") }
-    var color by remember { mutableStateOf("Black / Blue") }
-    var notes by remember { mutableStateOf("Caught on outside grass weedline during falling barometer.") }
+    // Every field starts empty: nothing sample-filled gets saved as a real catch.
+    var weightText by remember { mutableStateOf("") }
+    var lengthText by remember { mutableStateOf("") }
+    var lure by remember { mutableStateOf("") }
+    var color by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -696,14 +716,14 @@ fun LogCatchDialog(
                 ) {
                     Column {
                         Text(
-                            text = "CATCH LOGGING INTELLIGENCE",
+                            text = "CATCH LOG",
                             color = CatchGreen,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = 1.sp
                         )
                         Text(
-                            text = "Record Fish Telemetry",
+                            text = "Log a Catch",
                             color = TextPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
@@ -727,7 +747,10 @@ fun LogCatchDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Auto-Filled: $currentTemp°F • $currentBarometer inHg",
+                            text = "Saved with it: " + listOf(
+                                currentTemp?.let { "${it}°F water" },
+                                currentBarometer?.let { "$it inHg" }
+                            ).filterNotNull().ifEmpty { listOf("time only (no conditions set)") }.joinToString(" • "),
                             color = StrikeAmber,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -769,7 +792,7 @@ fun LogCatchDialog(
                             OutlinedTextField(
                                 value = weightText,
                                 onValueChange = { weightText = it },
-                                label = { Text("Weight (lbs)") },
+                                label = { Text("Weight (lbs, optional)") },
                                 modifier = Modifier.weight(1f),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = CatchGreen,
@@ -781,7 +804,7 @@ fun LogCatchDialog(
                             OutlinedTextField(
                                 value = lengthText,
                                 onValueChange = { lengthText = it },
-                                label = { Text("Length (inches)") },
+                                label = { Text("Length (inches, optional)") },
                                 modifier = Modifier.weight(1f),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = CatchGreen,
@@ -844,8 +867,8 @@ fun LogCatchDialog(
 
                 Button(
                     onClick = {
-                        val w = weightText.toFloatOrNull() ?: 1.0f
-                        val l = lengthText.toFloatOrNull() ?: 12.0f
+                        val w = weightText.toFloatOrNull()
+                        val l = lengthText.toFloatOrNull()
                         onSaveCatch(species, w, l, lure, color, currentWaterName, notes)
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -866,15 +889,15 @@ fun CreatePlanDialog(
     onSave: (title: String, water: String, species: String, date: String, planA: String, planB: String, planC: String, rigging: String, window: String, notes: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var title by remember { mutableStateOf("Weekend Tactical Outing") }
+    var title by remember { mutableStateOf("") }
     var water by remember { mutableStateOf(currentWaterName) }
     var species by remember { mutableStateOf(currentSpeciesName) }
-    var date by remember { mutableStateOf("Saturday Morning") }
-    var planA by remember { mutableStateOf("Squarebill deflecting off 4-6ft riprap and dock pilings.") }
-    var planB by remember { mutableStateOf("Wacky-rigged Senko skipped under shaded walkways if sun gets high.") }
-    var planC by remember { mutableStateOf("Drop shotting 4.5\" straight tail worm on 15ft ledge transition.") }
-    var rigging by remember { mutableStateOf("7'0\" MH Casting (15lb fluoro), 7'0\" Medium Spinning (8lb braid to 6lb leader)") }
-    var window by remember { mutableStateOf("6:45 AM - 9:15 AM (Solunar Major Peak)") }
+    var date by remember { mutableStateOf("") }
+    var planA by remember { mutableStateOf("") }
+    var planB by remember { mutableStateOf("") }
+    var planC by remember { mutableStateOf("") }
+    var rigging by remember { mutableStateOf("") }
+    var window by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -996,7 +1019,7 @@ fun CreatePlanDialog(
                         OutlinedTextField(
                             value = window,
                             onValueChange = { window = it },
-                            label = { Text("Targeted Solunar Feeding Window") },
+                            label = { Text("Planned time on the water (optional)") },
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = StrikeAmber,
@@ -1029,16 +1052,16 @@ fun CreatePlanDialog(
 
 @Composable
 fun AddWaterDialog(
-    onAddWater: (name: String, location: String, category: WaterCategory, surfaceArea: String, maxDepth: Int, tempF: Int, clarity: WaterClarity, speciesIds: List<String>, structures: List<String>, access: String, description: String) -> Unit,
+    onAddWater: (name: String, location: String, category: WaterCategory, surfaceArea: String, maxDepth: Int?, speciesIds: List<String>, structures: List<String>, access: String, description: String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     var category by remember { mutableStateOf(WaterCategory.URBAN_POND) }
-    var maxDepthText by remember { mutableStateOf("15") }
-    var surfaceArea by remember { mutableStateOf("20 Acres") }
-    var access by remember { mutableStateOf("100% Walkable Bank Access") }
-    var description by remember { mutableStateOf("Local community body of water with bank access and shoreline weedlines.") }
+    var maxDepthText by remember { mutableStateOf("") }
+    var surfaceArea by remember { mutableStateOf("") }
+    var access by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -1057,7 +1080,7 @@ fun AddWaterDialog(
                 ) {
                     Column {
                         Text(
-                            text = "WATER RECONNAISSANCE",
+                            text = "ADD YOUR WATER",
                             color = HydroCyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Black,
@@ -1207,17 +1230,15 @@ fun AddWaterDialog(
                 Button(
                     onClick = {
                         if (name.isNotBlank()) {
-                            val depth = maxDepthText.toIntOrNull() ?: 15
+                            val depth = maxDepthText.toIntOrNull()
                             onAddWater(
                                 name,
                                 location,
                                 category,
                                 surfaceArea,
                                 depth,
-                                68,
-                                WaterClarity.STAINED,
-                                listOf("largemouth_bass", "bluegill", "channel_catfish"),
-                                listOf("Weedlines", "Fallen Trees", "Bank Drops"),
+                                emptyList(),
+                                emptyList(),
                                 access,
                                 description
                             )

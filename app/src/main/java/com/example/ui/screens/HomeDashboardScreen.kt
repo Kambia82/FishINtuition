@@ -33,7 +33,6 @@ import com.example.ui.theme.*
 @Composable
 fun HomeDashboardScreen(
     onNavigate: (NavigationDestination) -> Unit,
-    onOpenFeedback: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -78,7 +77,7 @@ fun HomeDashboardScreen(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Find water, build a strategy before heading out, or get live guidance while you fish.",
+                text = "Find water, build a strategy before heading out, or get guidance while you fish.",
                 color = TextSecondary,
                 fontSize = 12.sp,
                 lineHeight = 17.sp
@@ -87,7 +86,7 @@ fun HomeDashboardScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Hands-Free AI Audio HUD Quick Banner (§6)
+        // Hands-free voice coach banner
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -111,7 +110,7 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.GraphicEq,
-                            contentDescription = "Hands-Free Voice AI",
+                            contentDescription = "Hands-free voice coach",
                             tint = HydroCyan,
                             modifier = Modifier.size(20.dp)
                         )
@@ -120,7 +119,7 @@ fun HomeDashboardScreen(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "HANDS-FREE AI ASSISTANT",
+                                text = "HANDS-FREE VOICE COACH",
                                 color = HydroCyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
@@ -135,7 +134,7 @@ fun HomeDashboardScreen(
                             )
                         }
                         Text(
-                            text = "Wet-hands audio coach • Instant tactical diagnosis",
+                            text = "Ask out loud: what to throw, what to try next",
                             color = TextPrimary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -225,73 +224,12 @@ fun HomeDashboardScreen(
                 HomeDashboardTile(
                     title = "WALMART RUN",
                     subtitle = "Gear Shopping List",
-                    description = "Realistic starting gear checklist, prices, and Walmart sporting goods aisle tips.",
+                    description = "Starter gear checklist and store aisle tips.",
                     icon = Icons.Default.ShoppingCart,
                     badgeText = "SHOPPING",
                     accentColor = Color(0xFFF97316), // Orange accent
                     onClick = { onNavigate(NavigationDestination.WALMART_RUN) }
                 )
-            }
-
-            // Footer Item: Feedback & Contact Founder
-            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 16.dp)
-                        .clickable { onOpenFeedback() },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = NcCardElevated),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NcLime.copy(alpha = 0.35f))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(NcLimeGlow),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ChatBubbleOutline,
-                                    contentDescription = null,
-                                    tint = NcLime,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "Angler Feedback & Suggestions",
-                                    color = TextPrimary,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Suggest secret spots, request lures, or submit feature ideas",
-                                    color = TextSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = NcLime,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
             }
         }
     }

@@ -8,14 +8,15 @@ data class CatchLog(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val speciesName: String,
-    val weightLbs: Float,
-    val lengthInches: Float,
+    val weightLbs: Float?,
+    val lengthInches: Float?,
     val lureUsed: String,
     val lureColor: String,
     val waterBodyName: String,
-    val waterTempF: Int,
-    val barometricPressureInHg: Double,
-    val waterClarity: String,
+    // Null when the angler hadn't set it. Never filled with a made-up value.
+    val waterTempF: Int?,
+    val barometricPressureInHg: Double?,
+    val waterClarity: String?,
     val timeOfDay: String,
     val notes: String = "",
     val timestampMillis: Long = System.currentTimeMillis()

@@ -95,7 +95,6 @@ fun NovaCastApp(
     val showCreatePlanDialog by viewModel.showCreatePlanDialog.collectAsStateWithLifecycle()
     val showAddWaterDialog by viewModel.showAddWaterDialog.collectAsStateWithLifecycle()
     val showVoiceSettingsDialog by viewModel.showVoiceSettingsDialog.collectAsStateWithLifecycle()
-    val showFeedbackContactDialog by viewModel.showFeedbackContactDialog.collectAsStateWithLifecycle()
     val customVoiceTriggers by viewModel.customVoiceTriggers.collectAsStateWithLifecycle()
 
     // Handle system back button to pop sub-screens back to Home Dashboard
@@ -124,8 +123,7 @@ fun NovaCastApp(
                     viewModel.navigateTo(NavigationDestination.HANDS_FREE_AI)
                     onRequestRecordAudio()
                 },
-                onStopSpeaking = { viewModel.stopSpeaking() },
-                onFeedbackClick = { viewModel.setShowFeedbackContactDialog(true) }
+                onStopSpeaking = { viewModel.stopSpeaking() }
             )
         },
         bottomBar = {
@@ -238,8 +236,7 @@ fun NovaCastApp(
             when (destination) {
                 NavigationDestination.HOME_DASHBOARD -> {
                     HomeDashboardScreen(
-                        onNavigate = { dest -> viewModel.navigateTo(dest) },
-                        onOpenFeedback = { viewModel.setShowFeedbackContactDialog(true) }
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 
@@ -424,8 +421,8 @@ fun NovaCastApp(
 
     if (showAddWaterDialog) {
         AddWaterDialog(
-            onAddWater = { name, location, cat, area, depth, temp, clarity, spIds, struct, access, desc ->
-                viewModel.addCustomWaterBody(name, location, cat, area, depth, temp, clarity, spIds, struct, access, desc)
+            onAddWater = { name, location, cat, area, depth, spIds, struct, access, desc ->
+                viewModel.addCustomWaterBody(name, location, cat, area, depth, spIds, struct, access, desc)
             },
             onDismiss = { viewModel.setShowAddWaterDialog(false) }
         )
@@ -439,14 +436,6 @@ fun NovaCastApp(
             onSetPrimaryPhrase = { intent, phrase -> viewModel.setPrimaryVoicePhrase(intent, phrase) },
             onResetDefaults = { viewModel.resetVoiceTriggersToDefaults() },
             onDismiss = { viewModel.setShowVoiceSettingsDialog(false) }
-        )
-    }
-
-    if (showFeedbackContactDialog) {
-        FeedbackContactDialog(
-            currentWaterBody = waterBody,
-            currentSpecies = species,
-            onDismiss = { viewModel.setShowFeedbackContactDialog(false) }
         )
     }
 }

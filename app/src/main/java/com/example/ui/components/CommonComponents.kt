@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.EnvironmentalConditions
+import com.example.data.model.NOT_SET
 import com.example.data.model.FishSpecies
 import com.example.data.model.WaterBody
 import com.example.ui.NavigationDestination
@@ -39,7 +40,6 @@ fun TopTacticalBar(
     onConditionsClick: () -> Unit,
     onVoiceClick: () -> Unit,
     onStopSpeaking: () -> Unit,
-    onFeedbackClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -123,7 +123,7 @@ fun TopTacticalBar(
                                 NavigationDestination.RECON -> "Recon • Water Discovery"
                                 NavigationDestination.GAME_PLAN -> "${waterBody.name} • Strategy"
                                 NavigationDestination.ON_THE_BANK -> "${waterBody.name} • On the Bank"
-                                NavigationDestination.HANDS_FREE_AI -> "Hands-Free AI • Audio HUD"
+                                NavigationDestination.HANDS_FREE_AI -> "Hands-Free Voice Coach"
                                 NavigationDestination.TACKLEBOX -> "Digital Tacklebox"
                                 NavigationDestination.LEARN_AND_FUN -> "Learn & Fun • Field Guide"
                                 NavigationDestination.WALMART_RUN -> "Walmart Run • Checklist"
@@ -157,23 +157,6 @@ fun TopTacticalBar(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                     }
-
-                    IconButton(
-                        onClick = onFeedbackClick,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(NcCardElevated)
-                            .border(1.dp, NcBorder, CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ChatBubbleOutline,
-                            contentDescription = "Angler Feedback",
-                            tint = TextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
 
                     FilledTonalIconButton(
                         onClick = onVoiceClick,
@@ -242,7 +225,7 @@ fun TopTacticalBar(
                         }
                     }
 
-                    // Live Conditions Pill
+                    // Conditions pill: what the angler has set, or "Not set"
                     Surface(
                         onClick = onConditionsClick,
                         shape = RoundedCornerShape(10.dp),
@@ -263,14 +246,17 @@ fun TopTacticalBar(
                             Spacer(modifier = Modifier.width(6.dp))
                             Column {
                                 Text(
-                                    text = "${conditions.waterTempF}°F • ${conditions.barometerInHg} inHg",
+                                    text = if (conditions.nothingSet) "Conditions: $NOT_SET" else listOf(
+                                        conditions.waterTempF?.let { "${it}°F water" } ?: "Water temp $NOT_SET",
+                                        conditions.barometerInHg?.let { "$it inHg" }
+                                    ).filterNotNull().joinToString(" • "),
                                     color = TextPrimary,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1
                                 )
                                 Text(
-                                    text = conditions.waterClarity.label,
+                                    text = conditions.waterClarity?.label ?: if (conditions.nothingSet) "Tap to add what you see" else "Clarity $NOT_SET",
                                     color = TextSecondary,
                                     fontSize = 10.sp,
                                     maxLines = 1
@@ -359,176 +345,6 @@ fun AudibleVoiceResponseBanner(
                             lineHeight = 18.sp
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun SolunarFeedingCard(
-    conditions: EnvironmentalConditions,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = NcCard),
-        shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, NcBorder)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = conditions.moonPhase.iconSymbol,
-                        fontSize = 18.sp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            text = "SOLUNAR & LUNAR FEEDING CYCLES",
-                            color = StrikeAmber,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 1.sp
-                        )
-                        Text(
-                            text = "${conditions.moonPhase.label} • ${conditions.moonPhase.illuminationPercent}% Illumination",
-                            color = TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = StrikeAmber.copy(alpha = 0.15f),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, StrikeAmber.copy(alpha = 0.5f))
-                ) {
-                    Text(
-                        text = "SOLUNAR RATING: ${conditions.solunarRating}/10",
-                        color = StrikeAmber,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Black,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Major & Minor Feeding Windows
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Major Window Card
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = NcCardElevated,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NcLime.copy(alpha = 0.4f)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(NcLime)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "MAJOR WINDOW",
-                                color = NcLime,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 0.5.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = conditions.majorWindows.firstOrNull()?.timeRange ?: "7:15 AM - 9:30 AM",
-                            color = TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Moon Overhead Transit",
-                            color = TextSecondary,
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-
-                // Minor Window Card
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = NcCardElevated,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, HydroCyan.copy(alpha = 0.4f)),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(HydroCyan)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "MINOR WINDOW",
-                                color = HydroCyan,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 0.5.sp
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = conditions.minorWindows.firstOrNull()?.timeRange ?: "1:50 PM - 2:50 PM",
-                            color = TextPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Moonset Alignment",
-                            color = TextSecondary,
-                            fontSize = 10.sp
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Barometric & Provenance Status Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Pressure: ${conditions.barometerInHg} inHg (${conditions.pressureTrend.label})",
-                    color = TextSecondary,
-                    fontSize = 11.sp
-                )
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = Color.White.copy(alpha = 0.05f)
-                ) {
-                    Text(
-                        text = "Calculated Astro Model",
-                        color = TextMuted,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
                 }
             }
         }

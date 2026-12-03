@@ -40,7 +40,6 @@ data class RetailerItem(
     val id: String,
     val name: String,
     val category: String, // "Hooks & Weights", "Soft Plastics", "Hard Baits", "Terminal & Line"
-    val typicalPrice: String,
     val whyNeeded: String,
     val walmartAisleTip: String,
     val recommendedBrand: String
@@ -116,7 +115,7 @@ object MentorCatalog {
             id = "spincast",
             name = "Spincast Reel (Closed-Face / Zebco)",
             experienceLevel = "Beginner / Kids / Casual",
-            pros = listOf("Virtually tangle-free closed cone", "Simple push-button casting mechanism", "Affordable and durable ($15 - $35)"),
+            pros = listOf("Virtually tangle-free closed cone", "Simple push-button casting mechanism", "Affordable and durable"),
             cons = listOf("Limited casting distance", "Slower line retrieve ratio", "Cannot handle heavy 20+ lb line"),
             bestFor = "First-time anglers, bank fishing with bobbers, pond panfish."
         ),
@@ -149,8 +148,7 @@ object MentorCatalog {
             id = "wm_senko",
             name = "Gary Yamamoto 5\" Senko / YUM Dinger",
             category = "Soft Plastics",
-            typicalPrice = "$5.98 - $7.48",
-            whyNeeded = "The #1 confidence bait on Earth. Works in any water in America. Cast out, let it sink without touching it.",
+            whyNeeded = "One of the most popular beginner baits for bass. Cast out and let it sink without touching it.",
             walmartAisleTip = "Find in the Soft Plastics wall; look for Green Pumpkin or Black with Blue Flake.",
             recommendedBrand = "Gary Yamamoto or YUM Dinger"
         ),
@@ -158,7 +156,6 @@ object MentorCatalog {
             id = "wm_hooks",
             name = "Offset Round Bend / EWG Hooks 3/0",
             category = "Hooks & Weights",
-            typicalPrice = "$3.96 (Pack of 5)",
             whyNeeded = "Allows you to rig worms weedless so they bounce off logs and grass without snagging.",
             walmartAisleTip = "Terminal tackle carousel near the sinkers. Eagle Claw or Gamakatsu.",
             recommendedBrand = "Gamakatsu or Eagle Claw Lazer Sharp"
@@ -167,7 +164,6 @@ object MentorCatalog {
             id = "wm_roostertail",
             name = "Yakima Bait Rooster Tail 1/8 oz",
             category = "Hard Baits",
-            typicalPrice = "$4.24 each",
             whyNeeded = "Spinning blade and hackle tail triggers panfish, bass, and trout in any stream or pond.",
             walmartAisleTip = "Inline spinners peg hook. Brown Trout, White, or Chartreuse.",
             recommendedBrand = "Yakima Bait"
@@ -176,7 +172,6 @@ object MentorCatalog {
             id = "wm_bulletweights",
             name = "Bullet Weights 3/16 oz (Lead or Tungsten)",
             category = "Hooks & Weights",
-            typicalPrice = "$3.48",
             whyNeeded = "Slides onto your line ahead of the hook for Texas rigging.",
             walmartAisleTip = "Sinker wall next to split shot dials.",
             recommendedBrand = "Bullet Weights"
@@ -185,7 +180,6 @@ object MentorCatalog {
             id = "wm_mono",
             name = "Trilene XL Monofilament 8 lb or 10 lb",
             category = "Terminal & Line",
-            typicalPrice = "$7.98 (330 yds)",
             whyNeeded = "Forgiving, easy to tie, floats well for topwater and bobber fishing.",
             walmartAisleTip = "Spool racks at the end of the aisle. Clear or Low-Vis Green.",
             recommendedBrand = "Berkley Trilene XL"
@@ -194,7 +188,6 @@ object MentorCatalog {
             id = "wm_chatterbait",
             name = "Z-Man Original ChatterBait 3/8 oz",
             category = "Hard Baits",
-            typicalPrice = "$5.48",
             whyNeeded = "Hex-blade thumps hard in murky water or wind; easy cast-and-reel retrieve.",
             walmartAisleTip = "Bladed jigs section. White/Chartreuse or Black/Blue.",
             recommendedBrand = "Z-Man Fishing"

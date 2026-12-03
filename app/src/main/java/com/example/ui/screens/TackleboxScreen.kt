@@ -127,7 +127,7 @@ fun TackleboxScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "NovaCast cross-references your logged inventory against live depth, water temperature (${conditions.waterTempF}°F), and target species (${species.commonName}) to recommend what you actually own.",
+                            text = "FishINtuition checks the lures you add here against your target fish (${species.commonName}) and the water clarity you set, so the plan can suggest what you already own.",
                             color = TextSecondary,
                             fontSize = 12.sp,
                             lineHeight = 16.sp

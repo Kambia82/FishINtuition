@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.*
-import com.example.ui.components.SolunarFeedingCard
 import com.example.ui.theme.*
 
 enum class IntelligenceMode {
@@ -151,9 +150,24 @@ fun IntelligenceScreen(
             }
         }
 
-        // Environmental Conditions & Solunar Snapshot
-        item {
-            SolunarFeedingCard(conditions = conditions)
+        // Tell the angler plainly when the plan isn't using any conditions yet.
+        if (conditions.nothingSet) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = NcCardElevated),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, StrikeAmber.copy(alpha = 0.4f))
+                ) {
+                    Text(
+                        text = "No water or weather conditions set, so this is a general plan for ${species.commonName}. Tap the conditions button at the top to add what you see (water temp, clarity, pressure).",
+                        color = TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
+            }
         }
 
         // Quick Mode Switcher: All Anglers / Beginner Quick Start / Tactical Science
@@ -246,7 +260,7 @@ fun IntelligenceScreen(
                                     color = StrikeAmber.copy(alpha = 0.15f)
                                 ) {
                                     Text(
-                                        text = "High Confidence",
+                                        text = "Beginner pick",
                                         color = StrikeAmber,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
@@ -400,7 +414,7 @@ fun IntelligenceScreen(
             }
 
             // -------------------------------------------------------------
-            // 2. PINPOINT LURE RECOMMENDATION & SPECS
+            // 2. TOP LURE PICK & SPECS
             // -------------------------------------------------------------
             if (selectedMode == IntelligenceMode.ALL_ANGLERS || selectedMode == IntelligenceMode.TACTICAL_SCIENCE) {
                 item {
@@ -433,7 +447,7 @@ fun IntelligenceScreen(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "PINPOINT MATCH",
+                                            text = "TOP PICK",
                                             color = HydroCyan,
                                             fontSize = 10.sp,
                                             fontWeight = FontWeight.Black,
@@ -442,12 +456,6 @@ fun IntelligenceScreen(
                                     }
                                 }
 
-                                Text(
-                                    text = "${recommendation.matchScorePercent}% MATCH",
-                                    color = CatchGreen,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Black
-                                )
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))

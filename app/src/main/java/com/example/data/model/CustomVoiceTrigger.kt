@@ -69,7 +69,7 @@ enum class VoiceActionIntent(
     ),
     CHECK_CONDITIONS(
         id = "check_conditions",
-        title = "Check Live Conditions",
+        title = "Check My Conditions",
         description = "Audible report of water temp, barometer trend & prime feeding window",
         defaultPrimaryPhrase = "Check conditions",
         defaultPhrases = listOf(

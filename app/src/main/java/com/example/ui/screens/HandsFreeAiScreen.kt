@@ -26,7 +26,7 @@ import com.example.data.model.*
 import com.example.ui.theme.*
 
 /**
- * FishINtuition Dedicated Hands-Free AI Audio HUD Screen
+ * FishINtuition hands-free voice coach screen
  *
  * Designed specifically for anglers with wet hands, handling fish, or holding a rod.
  * Provides high-contrast glanceability, active context awareness, large tactile voice
@@ -96,7 +96,7 @@ fun HandsFreeAiScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "HANDS-FREE AI • AUDIO HUD",
+                                text = "HANDS-FREE VOICE COACH",
                                 color = HydroCyan,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Black,
@@ -181,7 +181,7 @@ fun HandsFreeAiScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = conditions.waterClarity.label,
+                                    text = conditions.waterClarity?.label ?: NOT_SET,
                                     color = StrikeAmber,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -203,7 +203,7 @@ fun HandsFreeAiScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${conditions.barometerInHg} inHg",
+                                    text = conditions.barometerInHg?.let { "$it inHg" } ?: NOT_SET,
                                     color = HydroCyan,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
@@ -511,8 +511,8 @@ fun HandsFreeAiScreen(
         item {
             CanonicalIntentCard(
                 phrase = "\"Check conditions\"",
-                intentTitle = "Environmental & Solunar Briefing",
-                description = "Reads out current temperature, wind, barometric trend, and active solunar feeding windows.",
+                intentTitle = "Conditions Readout",
+                description = "Reads back the conditions you set (water temp, pressure, trend). The app has no live weather yet.",
                 accentColor = HydroCyan,
                 onClick = { onVoiceCommand("Check conditions") }
             )

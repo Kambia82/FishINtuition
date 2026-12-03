@@ -26,13 +26,8 @@ class NovaCastRepository(
     private val _selectedSpecies = MutableStateFlow(SpeciesCatalog.allSpecies.first())
     val selectedSpecies: StateFlow<FishSpecies> = _selectedSpecies.asStateFlow()
 
-    // Current live environmental conditions
-    private val _conditions = MutableStateFlow(
-        EnvironmentalConditions(
-            waterTempF = WaterCatalog.presetWaters.first().defaultTempF,
-            waterClarity = WaterCatalog.presetWaters.first().defaultClarity
-        )
-    )
+    // Conditions the angler has entered. Starts empty ("Not set"); time of day comes from the clock.
+    private val _conditions = MutableStateFlow(EnvironmentalConditions())
     val conditions: StateFlow<EnvironmentalConditions> = _conditions.asStateFlow()
 
     // Room DB Flows
@@ -57,11 +52,8 @@ class NovaCastRepository(
 
     fun selectWaterBody(waterBody: WaterBody) {
         _selectedWaterBody.value = waterBody
-        // Update temperature and clarity defaults to match this specific water body
-        _conditions.value = _conditions.value.copy(
-            waterTempF = waterBody.defaultTempF,
-            waterClarity = waterBody.defaultClarity
-        )
+        // Picking a water never changes the angler's conditions: the app has no
+        // measured temperature or clarity for any water.
         // If current species isn't in this water, suggest the primary dominant species
         val matchedSpeciesId = waterBody.primarySpecies.firstOrNull()
         if (matchedSpeciesId != null) {
@@ -77,9 +69,7 @@ class NovaCastRepository(
         location: String,
         category: WaterCategory,
         surfaceArea: String,
-        maxDepth: Int,
-        tempF: Int,
-        clarity: WaterClarity,
+        maxDepth: Int?,
         speciesIds: List<String>,
         structures: List<String>,
         access: String,
@@ -92,15 +82,16 @@ class NovaCastRepository(
             category = category,
             surfaceArea = surfaceArea,
             maxDepthFt = maxDepth,
-            defaultTempF = tempF,
-            defaultClarity = clarity,
             primarySpecies = speciesIds,
             structures = structures,
             accessType = access,
             description = description,
-            lat = 35.0,
-            lng = -85.0,
-            dataOrigin = DataSourceOrigin.USER_CUSTOM_SPOT
+            // No map position: the add form doesn't ask for one yet, so this water
+            // won't appear in distance-ranked search results.
+            lat = null,
+            lng = null,
+            dataOrigin = DataSourceOrigin.USER_CUSTOM_SPOT,
+            accessStatus = AccessStatus.UNKNOWN_ACCESS
         )
         _waterBodies.value = listOf(newBody) + _waterBodies.value
         selectWaterBody(newBody)
@@ -140,7 +131,7 @@ class NovaCastRepository(
         _conditions.value = _conditions.value.copy(timeOfDay = time)
     }
 
-    fun updateSeason(season: Season) {
+    fun updateSeason(season: Season?) {
         _conditions.value = _conditions.value.copy(season = season)
     }
 

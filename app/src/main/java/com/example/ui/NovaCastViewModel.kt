@@ -22,7 +22,7 @@ enum class NavigationTab(val label: String) {
 
 class NovaCastViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val database = NovaCastDatabase.getDatabase(application, viewModelScope)
+    private val database = NovaCastDatabase.getDatabase(application)
     val repository = NovaCastRepository(database)
     val voiceAssistant = VoiceAssistantManager(application)
     private val voicePreferences = VoiceCommandPreferences(application)
@@ -71,14 +71,8 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
     private val _showAddWaterDialog = MutableStateFlow(false)
     val showAddWaterDialog: StateFlow<Boolean> = _showAddWaterDialog.asStateFlow()
 
-    private val _showProPassDialog = MutableStateFlow(false)
-    val showProPassDialog: StateFlow<Boolean> = _showProPassDialog.asStateFlow()
-
     private val _showVoiceSettingsDialog = MutableStateFlow(false)
     val showVoiceSettingsDialog: StateFlow<Boolean> = _showVoiceSettingsDialog.asStateFlow()
-
-    private val _showFeedbackContactDialog = MutableStateFlow(false)
-    val showFeedbackContactDialog: StateFlow<Boolean> = _showFeedbackContactDialog.asStateFlow()
 
     // Voice & Audio Retrieve Coach State
     val isSpeaking = voiceAssistant.isSpeaking
@@ -147,16 +141,8 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
         _showAddWaterDialog.value = show
     }
 
-    fun setShowProPassDialog(show: Boolean) {
-        _showProPassDialog.value = show
-    }
-
     fun setShowVoiceSettingsDialog(show: Boolean) {
         _showVoiceSettingsDialog.value = show
-    }
-
-    fun setShowFeedbackContactDialog(show: Boolean) {
-        _showFeedbackContactDialog.value = show
     }
 
     fun addCustomVoicePhrase(intent: VoiceActionIntent, phrase: String) {
@@ -179,13 +165,13 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
     fun triggerVoiceCommand(customQuery: String) {
         val currentRec = recommendation.value
         val topMatch = currentRec?.matchedTackleFromBox?.firstOrNull()?.name
-        val recommendedLure = currentRec?.primaryLureName ?: "Squarebill Crankbait"
+        val recommendedLure = currentRec?.primaryLureName
         val altLure = currentRec?.alternateLureName
         val waterName = selectedWaterBody.value.name
         val targetSpeciesName = selectedSpecies.value.commonName
         val waterTemp = conditions.value.waterTempF
         val barometer = conditions.value.barometerInHg
-        val trend = conditions.value.pressureTrend.label
+        val trend = conditions.value.pressureTrend?.label
 
         voiceAssistant.processCustomVoiceCommand(
             query = customQuery,
@@ -269,8 +255,8 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
     // Catch Log Actions
     fun logCatch(
         species: String,
-        weight: Float,
-        length: Float,
+        weight: Float?,
+        length: Float?,
         lure: String,
         color: String,
         waterBody: String,
@@ -288,7 +274,7 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
                     waterBodyName = waterBody,
                     waterTempF = cond.waterTempF,
                     barometricPressureInHg = cond.barometerInHg,
-                    waterClarity = cond.waterClarity.label,
+                    waterClarity = cond.waterClarity?.label,
                     timeOfDay = cond.timeOfDay.label,
                     notes = notes
                 )
@@ -347,16 +333,14 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
         location: String,
         category: WaterCategory,
         surfaceArea: String,
-        maxDepth: Int,
-        tempF: Int,
-        clarity: WaterClarity,
+        maxDepth: Int?,
         speciesIds: List<String>,
         structures: List<String>,
         access: String,
         description: String
     ) {
         repository.addCustomWaterBody(
-            name, location, category, surfaceArea, maxDepth, tempF, clarity,
+            name, location, category, surfaceArea, maxDepth,
             speciesIds, structures, access, description
         )
         _showAddWaterDialog.value = false

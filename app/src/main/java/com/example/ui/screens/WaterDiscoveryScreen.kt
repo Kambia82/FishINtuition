@@ -47,11 +47,6 @@ import com.example.data.model.WaterCategory
 import com.example.data.model.WaterClarity
 import com.example.ui.theme.*
 
-enum class ReconLocationType(val label: String) {
-    LIVE_GPS("Device GPS Location"),
-    ZIP_OR_CITY("Zip Code or City Search")
-}
-
 @Composable
 fun WaterDiscoveryScreen(
     waterBodies: List<WaterBody>,
@@ -64,24 +59,17 @@ fun WaterDiscoveryScreen(
 ) {
     val context = LocalContext.current
 
-    var locationType by remember { mutableStateOf(ReconLocationType.ZIP_OR_CITY) }
-    var userLocationGranted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        )
-    }
-
-    // Active User Location Anchor (defaults to 63101 St. Louis, updates via GPS or Zip/City)
-    var currentAnchor by remember { mutableStateOf(WaterDiscoveryEngine.defaultLocation) }
-    var zipOrCityInput by remember { mutableStateOf("63101") }
+    // No pretend location: nothing is searched until the angler picks a place.
+    // Real device GPS arrives with the location phase.
+    var currentAnchor by remember { mutableStateOf<UserLocationAnchor?>(null) }
+    var zipOrCityInput by remember { mutableStateOf("") }
+    var searchMessage by remember { mutableStateOf<String?>(null) }
     var selectedRadiusMiles by remember { mutableStateOf(30.0) }
-    var isScanningNearby by remember { mutableStateOf(false) }
     var showFullListView by remember { mutableStateOf(false) }
     var directionsWater by remember { mutableStateOf<WaterBody?>(null) }
 
-    // Quick Zip / City Suggestion Chips
+    // Quick place chips (places in the built-in list)
     val quickLocations = listOf(
-        Pair("📍 Live GPS", "GPS"),
         Pair("63101 St. Louis", "63101"),
         Pair("63301 St. Charles", "63301"),
         Pair("75001 Dallas", "75001"),
@@ -92,46 +80,26 @@ fun WaterDiscoveryScreen(
         Pair("60601 Chicago", "60601")
     )
 
-    // Permission launcher for Location
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        userLocationGranted = granted
-        if (granted) {
-            locationType = ReconLocationType.LIVE_GPS
-            currentAnchor = UserLocationAnchor(
-                label = "Current GPS Location",
-                lat = 38.6800,
-                lng = -90.4500,
-                isGps = true,
-                zipCodeOrCity = "GPS"
-            )
-            isScanningNearby = true
-        }
-    }
-
     // Compute Discovered Nearby Water Bodies sorted by Haversine Distance
     val discoveredWaters: List<DiscoveredWater> = remember(currentAnchor, selectedRadiusMiles, waterBodies) {
-        WaterDiscoveryEngine.findNearbyWaters(
-            location = currentAnchor,
-            allKnownWaters = waterBodies,
-            radiusMiles = selectedRadiusMiles
-        )
+        currentAnchor?.let {
+            WaterDiscoveryEngine.findNearbyWaters(
+                location = it,
+                allKnownWaters = waterBodies,
+                radiusMiles = selectedRadiusMiles
+            )
+        } ?: emptyList()
     }
 
-    // Pulsing radar animation for "Find Nearby Water"
-    val infiniteTransition = rememberInfiniteTransition(label = "RadarScan")
-    val radarPulse by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "radarPulse"
-    )
+    fun searchPlace(query: String) {
+        val resolved = WaterDiscoveryEngine.resolveLocation(query)
+        if (resolved == null) {
+            searchMessage = "\"${query.trim()}\" isn't in the app's place list yet. Try one of the places below. Full place search and device location are coming."
+        } else {
+            currentAnchor = resolved
+            searchMessage = null
+        }
+    }
 
     Box(
         modifier = modifier
@@ -146,8 +114,6 @@ fun WaterDiscoveryScreen(
             currentAnchor = currentAnchor,
             selectedWater = selectedWater,
             discoveredWaters = discoveredWaters,
-            onMarkerClick = { clickedWater -> onSelectWater(clickedWater) },
-            radarPulse = if (isScanningNearby) radarPulse else 0f,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -179,67 +145,36 @@ fun WaterDiscoveryScreen(
                                 modifier = Modifier
                                     .size(10.dp)
                                     .clip(CircleShape)
-                                    .background(if (currentAnchor.isGps) CatchGreen else StrikeAmber)
+                                    .background(StrikeAmber)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = if (currentAnchor.isGps) "GPS TELEMETRY ACTIVE" else "RECON LOCATION ANCHOR",
-                                    color = if (currentAnchor.isGps) CatchGreen else StrikeAmber,
+                                    text = "SEARCHING NEAR",
+                                    color = StrikeAmber,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 1.sp
                                 )
                                 Text(
-                                    text = currentAnchor.label,
+                                    text = currentAnchor?.label ?: "No place picked yet",
                                     color = TextPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                         }
-
-                        // Switch to GPS Button
-                        TextButton(
-                            onClick = {
-                                if (!userLocationGranted) {
-                                    locationPermissionLauncher.launch(
-                                        arrayOf(
-                                            Manifest.permission.ACCESS_FINE_LOCATION,
-                                            Manifest.permission.ACCESS_COARSE_LOCATION
-                                        )
-                                    )
-                                } else {
-                                    locationType = ReconLocationType.LIVE_GPS
-                                    currentAnchor = UserLocationAnchor(
-                                        label = "Current GPS Location",
-                                        lat = 38.6800,
-                                        lng = -90.4500,
-                                        isGps = true,
-                                        zipCodeOrCity = "GPS"
-                                    )
-                                    isScanningNearby = true
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (currentAnchor.isGps) Icons.Default.GpsFixed else Icons.Default.MyLocation,
-                                contentDescription = "Use GPS",
-                                tint = NcLime,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = if (currentAnchor.isGps) "GPS Active" else "Use GPS",
-                                color = NcLime,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
                     }
+                    Text(
+                        text = "Device location is coming in a later update. For now, search a city or ZIP.",
+                        color = TextMuted,
+                        fontSize = 10.sp,
+                        lineHeight = 13.sp
+                    )
 
                     Spacer(modifier = Modifier.height(10.dp))
+
+                    // Zip Code                    Spacer(modifier = Modifier.height(10.dp))
 
                     // Zip Code / City Direct Search Bar
                     Row(
@@ -277,20 +212,17 @@ fun WaterDiscoveryScreen(
                         if (zipOrCityInput.isNotBlank()) {
                             IconButton(
                                 onClick = {
-                                    val resolved = WaterDiscoveryEngine.resolveLocation(zipOrCityInput)
-                                    currentAnchor = resolved
-                                    locationType = ReconLocationType.ZIP_OR_CITY
-                                    isScanningNearby = true
-                                    // Auto-select nearest water in that area
-                                    val nearest = discoveredWaters.firstOrNull()?.waterBody
-                                    if (nearest != null) {
-                                        onSelectWater(nearest)
-                                    }
+                                    searchPlace(zipOrCityInput)
                                 }
                             ) {
                                 Icon(Icons.Default.Search, contentDescription = "Locate", tint = NcLime, modifier = Modifier.size(20.dp))
                             }
                         }
+                    }
+
+                    searchMessage?.let { msg ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(text = msg, color = StrikeAmber, fontSize = 11.sp, lineHeight = 14.sp)
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -303,29 +235,12 @@ fun WaterDiscoveryScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         quickLocations.forEach { loc ->
-                            val isSelected = currentAnchor.zipCodeOrCity.equals(loc.second, ignoreCase = true)
+                            val isSelected = currentAnchor?.zipCodeOrCity.equals(loc.second, ignoreCase = true)
                             FilterChip(
                                 selected = isSelected,
                                 onClick = {
-                                    if (loc.second == "GPS") {
-                                        if (!userLocationGranted) {
-                                            locationPermissionLauncher.launch(
-                                                arrayOf(
-                                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                                )
-                                            )
-                                        } else {
-                                            locationType = ReconLocationType.LIVE_GPS
-                                            currentAnchor = UserLocationAnchor("Current GPS Location", 38.6800, -90.4500, true, "GPS")
-                                            isScanningNearby = true
-                                        }
-                                    } else {
-                                        zipOrCityInput = loc.second
-                                        currentAnchor = WaterDiscoveryEngine.resolveLocation(loc.second)
-                                        locationType = ReconLocationType.ZIP_OR_CITY
-                                        isScanningNearby = true
-                                    }
+                                    zipOrCityInput = loc.second
+                                    searchPlace(loc.second)
                                 },
                                 label = {
                                     Text(
@@ -372,7 +287,8 @@ fun WaterDiscoveryScreen(
                         Icon(Icons.Default.Water, contentDescription = null, tint = HydroCyan, modifier = Modifier.size(13.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "${discoveredWaters.size} Waters within ${selectedRadiusMiles.toInt()} mi",
+                            text = if (currentAnchor == null) "Pick a place to search"
+                                else "${discoveredWaters.size} on our list within ${selectedRadiusMiles.toInt()} mi",
                             color = HydroCyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -444,15 +360,13 @@ fun WaterDiscoveryScreen(
                 modifier = Modifier
                     .size(44.dp)
                     .clickable {
-                        isScanningNearby = true
-                        val nearest = discoveredWaters.firstOrNull()?.waterBody ?: selectedWater
-                        onSelectWater(nearest)
+                        discoveredWaters.firstOrNull()?.waterBody?.let(onSelectWater)
                     }
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.MyLocation,
-                        contentDescription = "Recenter",
+                        contentDescription = "Select closest water",
                         tint = NcLime,
                         modifier = Modifier.size(20.dp)
                     )
@@ -472,7 +386,7 @@ fun WaterDiscoveryScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.AddLocationAlt,
-                        contentDescription = "Add Secret Spot",
+                        contentDescription = "Add your own water",
                         tint = StrikeAmber,
                         modifier = Modifier.size(20.dp)
                     )
@@ -484,34 +398,56 @@ fun WaterDiscoveryScreen(
         // 4. FLOATING 'FIND NEARBY WATER' RADAR ACTION BUTTON
         // Positioned cleanly above bottom cards
         // =========================================================================
-        ExtendedFloatingActionButton(
-            onClick = {
-                isScanningNearby = true
-                val closest = discoveredWaters.firstOrNull()?.waterBody ?: selectedWater
-                onSelectWater(closest)
-            },
-            containerColor = NcLime,
-            contentColor = NcBg,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = if (showFullListView) 270.dp else 210.dp)
-                .shadow(12.dp, RoundedCornerShape(24.dp))
-                .testTag("find_nearby_water_button")
-        ) {
-            Icon(
-                imageVector = if (isScanningNearby) Icons.Default.Radar else Icons.Default.NearMe,
-                contentDescription = "Find Nearby Water",
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (isScanningNearby) "Scanning Waters..."
-                else "Find Closest Water (${discoveredWaters.firstOrNull()?.distanceMiles ?: 0.0} mi)",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = 0.5.sp
-            )
+        val closest = discoveredWaters.firstOrNull()
+        if (closest != null) {
+            ExtendedFloatingActionButton(
+                onClick = { onSelectWater(closest.waterBody) },
+                containerColor = NcLime,
+                contentColor = NcBg,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = if (showFullListView) 270.dp else 210.dp)
+                    .shadow(12.dp, RoundedCornerShape(24.dp))
+                    .testTag("find_nearby_water_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.NearMe,
+                    contentDescription = "Closest water on the list",
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Closest on our list (${closest.distanceMiles} mi)",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 0.5.sp
+                )
+            }
+        }
+
+        // Empty state: say plainly what the app has, instead of filling the screen.
+        if (discoveredWaters.isEmpty() && !showFullListView) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = NcCard.copy(alpha = 0.96f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, NcBorder),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = if (currentAnchor == null)
+                        "Search a city or ZIP to see waters on FishINtuition's list near it."
+                    else
+                        "No waters on FishINtuition's list within ${selectedRadiusMiles.toInt()} mi of ${currentAnchor?.label}. The list is small for now (St. Louis area). Add your own water with the + button on the right.",
+                    color = TextSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
         }
 
         // =========================================================================
@@ -566,14 +502,14 @@ fun WaterDiscoveryScreen(
                     ) {
                         Column {
                             Text(
-                                text = "BODIES OF WATER NEAR YOUR LOCATION",
+                                text = "WATERS ON OUR LIST NEAR THIS PLACE",
                                 color = NcLime,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Black,
                                 letterSpacing = 1.sp
                             )
                             Text(
-                                text = "${discoveredWaters.size} Spots Discovered • ${currentAnchor.label}",
+                                text = "${discoveredWaters.size} found • ${currentAnchor?.label ?: "no place picked"}",
                                 color = TextPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
@@ -654,7 +590,7 @@ fun WaterDiscoveryScreen(
                                             color = NcCardElevated
                                         ) {
                                             Text(
-                                                text = "${item.waterBody.maxDepthFt} ft",
+                                                text = item.waterBody.maxDepthFt?.let { "$it ft" } ?: "Depth ?",
                                                 color = HydroCyan,
                                                 fontSize = 11.sp,
                                                 fontWeight = FontWeight.Bold,
@@ -704,7 +640,9 @@ fun WaterDiscoveryScreen(
                         fontSize = 13.sp
                     )
                     Text(
-                        text = "GPS Coordinates: ${String.format(java.util.Locale.US, "%.4f, %.4f", target.lat, target.lng)}",
+                        text = if (target.lat != null && target.lng != null)
+                            "Map position: ${String.format(java.util.Locale.US, "%.4f, %.4f", target.lat, target.lng)}"
+                        else "No map position saved",
                         color = HydroCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -723,7 +661,7 @@ fun WaterDiscoveryScreen(
                         )
                     }
                     Text(
-                        text = "Max Depth: ${target.maxDepthFt} ft • Surface: ${target.surfaceArea}",
+                        text = "Max depth: ${target.maxDepthFt?.let { "$it ft" } ?: "not known"} • Size: ${target.surfaceArea.ifBlank { "not known" }} • Source: ${target.dataOrigin.label}",
                         color = TextSecondary,
                         fontSize = 11.sp
                     )
@@ -810,7 +748,7 @@ private fun DiscoveredWaterCard(
                     color = MarineSurfaceVariant
                 ) {
                     Text(
-                        text = "${water.maxDepthFt} FT MAX",
+                        text = water.maxDepthFt?.let { "$it FT MAX" } ?: "DEPTH ?",
                         color = HydroCyan,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -945,14 +883,15 @@ private fun DiscoveredWaterCard(
  */
 @Composable
 private fun InteractiveMapCanvas(
-    currentAnchor: UserLocationAnchor,
+    currentAnchor: UserLocationAnchor?,
     selectedWater: WaterBody,
     discoveredWaters: List<DiscoveredWater>,
-    onMarkerClick: (WaterBody) -> Unit,
-    radarPulse: Float,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier) {
+    // A position sketch, not a map: dots placed by direction and distance from
+    // the searched place. No shorelines or depths are drawn.
+    Box(modifier = modifier) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
 
@@ -989,50 +928,7 @@ private fun InteractiveMapCanvas(
         // Center Point: User Anchor ("You Are Here")
         val userCenter = Offset(w * 0.5f, h * 0.44f)
 
-        // Radar Scanning Pulse
-        if (radarPulse > 0f) {
-            val maxPulse = w * 0.75f
-            drawCircle(
-                color = NcLime.copy(alpha = (1f - radarPulse) * 0.5f),
-                radius = maxPulse * radarPulse,
-                center = userCenter,
-                style = Stroke(width = 3.dp.toPx())
-            )
-            drawCircle(
-                color = HydroCyan.copy(alpha = (1f - radarPulse) * 0.25f),
-                radius = maxPulse * radarPulse * 0.5f,
-                center = userCenter,
-                style = Stroke(width = 2.dp.toPx())
-            )
-        }
-
-        // Distance Range Rings (5 mi, 15 mi, 30 mi)
-        drawCircle(
-            color = Color(0xFF1C4550).copy(alpha = 0.5f),
-            radius = w * 0.22f,
-            center = userCenter,
-            style = Stroke(width = 1.dp.toPx())
-        )
-        drawCircle(
-            color = Color(0xFF1C4550).copy(alpha = 0.4f),
-            radius = w * 0.42f,
-            center = userCenter,
-            style = Stroke(width = 1.dp.toPx())
-        )
-
-        // Stylized Lake Shoreline Contour in Background
-        val shoreline = Path().apply {
-            moveTo(w * 0.12f, h * 0.26f)
-            cubicTo(w * 0.28f, h * 0.16f, w * 0.68f, h * 0.18f, w * 0.86f, h * 0.30f)
-            cubicTo(w * 0.96f, h * 0.46f, w * 0.82f, h * 0.64f, w * 0.70f, h * 0.70f)
-            cubicTo(w * 0.52f, h * 0.78f, w * 0.32f, h * 0.72f, w * 0.16f, h * 0.60f)
-            close()
-        }
-        drawPath(
-            path = shoreline,
-            color = Color(0xFF163E48),
-            style = Stroke(width = 2.5.dp.toPx())
-        )
+        if (currentAnchor == null) return@Canvas
 
         // Draw Discovered Water Markers around the user location
         // Relative placement mapped from real lat/long offsets
@@ -1041,8 +937,8 @@ private fun InteractiveMapCanvas(
             val isSelected = water.id == selectedWater.id
 
             // Calculate relative offset from user center based on lat/lng differences
-            val dLat = (water.lat - currentAnchor.lat)
-            val dLng = (water.lng - currentAnchor.lng)
+            val dLat = ((water.lat ?: return@forEachIndexed) - currentAnchor.lat)
+            val dLng = ((water.lng ?: return@forEachIndexed) - currentAnchor.lng)
 
             // Scaled offset for screen canvas
             val scale = (w * 0.38f) / (discoveredWaters.maxOfOrNull { it.distanceMiles }?.coerceAtLeast(10.0) ?: 30.0)
@@ -1097,12 +993,12 @@ private fun InteractiveMapCanvas(
 
         // Draw User Location Center Pin ("You Are Here")
         drawCircle(
-            color = if (currentAnchor.isGps) CatchGreen.copy(alpha = 0.3f) else StrikeAmber.copy(alpha = 0.3f),
+            color = StrikeAmber.copy(alpha = 0.3f),
             radius = 18.dp.toPx(),
             center = userCenter
         )
         drawCircle(
-            color = if (currentAnchor.isGps) CatchGreen else StrikeAmber,
+            color = StrikeAmber,
             radius = 8.dp.toPx(),
             center = userCenter
         )
@@ -1111,5 +1007,12 @@ private fun InteractiveMapCanvas(
             radius = 3.dp.toPx(),
             center = userCenter
         )
+    }
+    Text(
+        text = "Sketch, not to scale: dots show direction and distance only",
+        color = TextMuted,
+        fontSize = 9.sp,
+        modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp)
+    )
     }
 }
