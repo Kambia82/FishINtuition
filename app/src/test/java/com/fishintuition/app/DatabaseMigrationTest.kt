@@ -42,7 +42,7 @@ class DatabaseMigrationTest {
         }
 
         val room = Room.databaseBuilder(context, NovaCastDatabase::class.java, name)
-            .addMigrations(NovaCastDatabase.MIGRATION_1_2)
+            .addMigrations(NovaCastDatabase.MIGRATION_1_2, NovaCastDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         runBlocking {
@@ -59,6 +59,10 @@ class DatabaseMigrationTest {
                 )
             )
             assertEquals(2, room.catchDao().getAllCatches().first().size)
+            // Version 3 adds saved spots.
+            room.savedSpotDao().save(com.fishintuition.app.data.db.SavedSpot("w1", "Suson Park Lake", "LAKE", 38.5, -90.3, 6.0, "USGS NHD"))
+            room.savedSpotDao().setNote("w1", "north bank by the oak")
+            assertEquals("north bank by the oak", room.savedSpotDao().all().first().single().note)
         }
         room.close()
     }

@@ -16,5 +16,6 @@ kotlin {
 
 dependencies {
   implementation(libs.androidx.room.common)
+  implementation(libs.moshi)
   testImplementation(libs.junit)
 }

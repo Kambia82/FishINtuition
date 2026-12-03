@@ -3,8 +3,8 @@ package com.fishintuition.core.model
 enum class PressureTrend(val label: String, val shortDesc: String) {
     FALLING_PREFRONTAL("Falling (Pre-Frontal)", "Aggressive feeding window — fish actively chasing forage before storm/front."),
     RISING_POSTFRONTAL("Rising (Post-Frontal)", "Lockjaw / bluebird skies — fish push deep into thickest shade and cover. Finesse required."),
-    STEADY_HIGH("Steady High (30.15+ inHg)", "Stable but cautious bite. Target secondary structure and edge shadows."),
-    STEADY_LOW("Steady Low (<29.85 inHg)", "Extended overcast or drizzle. Fish roam freely outside heavy cover.")
+    STEADY_HIGH("Steady High (29.92+ inHg)", "Stable but cautious bite. Target secondary structure and edge shadows."),
+    STEADY_LOW("Steady Low (under 29.92 inHg)", "Extended overcast or drizzle. Fish roam freely outside heavy cover.")
 }
 
 enum class WaterClarity(val label: String, val visibility: String) {
@@ -16,17 +16,17 @@ enum class WaterClarity(val label: String, val visibility: String) {
 
 enum class TimeOfDay(val label: String) {
     DAWN("Dawn / First Light"),
-    MORNING("Morning (7 AM - 11 AM)"),
-    MIDDAY("Midday (11 AM - 3 PM)"),
-    AFTERNOON("Afternoon (3 PM - 6 PM)"),
+    MORNING("Morning"),
+    MIDDAY("Midday"),
+    AFTERNOON("Afternoon"),
     DUSK("Dusk / Golden Hour"),
     NIGHT("Night / Twilight");
 
     companion object {
         /**
-         * Rough time-of-day slot from the phone's clock. Clock hours only:
-         * real sunrise and sunset for the angler's location come later, so
-         * "dawn" and "dusk" here are approximate.
+         * Rough slot from clock hours only. Used before the app knows where the
+         * angler is; once it does, slots come from the real sunrise and sunset
+         * (`Astro.daySlots`).
          */
         fun fromHour(hour: Int): TimeOfDay = when (hour) {
             in 5..6 -> DAWN
@@ -53,13 +53,18 @@ enum class Season(val label: String) {
     WINTER("Winter (Metabolic Slowdown / Deep)")
 }
 
+/** Where the water temperature came from. Never air temperature. */
+enum class WaterTempSource(val label: String) {
+    MEASURED("You entered it"),
+    ESTIMATE("Estimate from the last 7 days of air temperature. A thermometer beats this.")
+}
+
 /**
  * What the app actually knows about today's conditions.
  *
- * Every value is either something the angler entered, or `null` (not set).
- * Nothing here is a default dressed up as a measurement: there is no weather
- * service, moon or solunar calculation behind it yet. Time of day starts from
- * the phone's clock, and the angler can change it.
+ * Every value is either something the angler entered, something fetched
+ * (with [weatherSource] saying from where), or `null` (not set). Nothing is a
+ * default dressed up as a measurement.
  */
 data class EnvironmentalConditions(
     val waterTempF: Int? = null,
@@ -70,7 +75,17 @@ data class EnvironmentalConditions(
     val timeOfDay: TimeOfDay = TimeOfDay.fromClock(),
     val season: Season? = null,
     val windSpeedMph: Int? = null,
-    val skyCover: String? = null
+    val skyCover: String? = null,
+    /** Compass direction the wind blows from, e.g. "NW". */
+    val windFrom: String? = null,
+    /** Set only when [waterTempF] is set. */
+    val waterTempSource: WaterTempSource? = null,
+    /** e.g. "Open-Meteo, 2:53 PM". Null when the angler typed the weather in. */
+    val weatherSource: String? = null,
+    /** True when [season] is the app's guess from the date and latitude. */
+    val seasonIsEstimate: Boolean = false,
+    /** True when [timeOfDay] comes from today's real sunrise and sunset. */
+    val timeOfDayFromSun: Boolean = false
 ) {
     /** True when the angler hasn't entered any water or weather values yet. */
     val nothingSet: Boolean

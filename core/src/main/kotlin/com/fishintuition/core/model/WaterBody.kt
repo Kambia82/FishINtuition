@@ -1,24 +1,32 @@
 package com.fishintuition.core.model
 
 enum class WaterCategory(val label: String) {
-    URBAN_POND("Urban / Neighborhood Pond"),
-    RESERVOIR("Reservoir / Impoundment"),
-    NATURAL_LAKE("Natural Glacial Lake"),
-    RIVER("River / Tailrace"),
+    URBAN_POND("Pond"),
+    RESERVOIR("Lake or reservoir"),
+    NATURAL_LAKE("Natural lake"),
+    RIVER("River"),
     COASTAL_ESTUARY("Coastal Bay / Inshore Estuary"),
-    MOUNTAIN_STREAM("Mountain Freestone Creek")
+    MOUNTAIN_STREAM("Creek or stream")
 }
 
 /** Where a water's record came from. Only real sources: no "verified" claim the app can't back up. */
 enum class DataSourceOrigin(val label: String, val badgeColorHex: Long) {
     STARTER_LIST("FishINtuition list (not verified)", 0xFF06B6D4),
-    USER_CUSTOM_SPOT("Added by you", 0xFFA855F7)
+    USER_CUSTOM_SPOT("Added by you", 0xFFA855F7),
+    USGS("USGS water data", 0xFF0EA5E9),
+    OPENSTREETMAP("OpenStreetMap", 0xFF7EBC6F),
+    PICKED_ON_MAP("Picked on the map", 0xFFA855F7)
 }
 
-/** Public-access status. The app has no access data source yet, so everything is UNKNOWN for now. */
+/**
+ * Public-access status, from the USGS public-lands database (PAD-US) when the
+ * water came from the map. "Public land" means the water sits inside mapped
+ * public land; posted signs and local rules still win.
+ */
 enum class AccessStatus(val label: String, val badgeColorHex: Long) {
-    VERIFIED_PUBLIC("Public access", 0xFF22C55E),
-    RESTRICTED_OR_PRIVATE("Private / restricted", 0xFFEF4444),
+    VERIFIED_PUBLIC("On public land (USGS)", 0xFF22C55E),
+    LIMITED_PUBLIC("Public land, limited access (USGS)", 0xFFEAB308),
+    RESTRICTED_OR_PRIVATE("Closed or private (USGS)", 0xFFEF4444),
     UNKNOWN_ACCESS("Access not known: check posted signs", 0xFFF59E0B)
 }
 

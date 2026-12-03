@@ -1,6 +1,7 @@
 package com.fishintuition.app.data.repository
 
 import com.fishintuition.app.data.db.NovaCastDatabase
+import com.fishintuition.core.conditions.WeatherReading
 import com.fishintuition.core.engine.FishingIntelligenceEngine
 import com.fishintuition.core.model.*
 import kotlinx.coroutines.flow.Flow
@@ -112,8 +113,28 @@ class NovaCastRepository(
         _conditions.value = newConditions
     }
 
-    fun updateWaterTemp(tempF: Int) {
-        _conditions.value = _conditions.value.copy(waterTempF = tempF)
+    fun updateWaterTemp(tempF: Int, source: WaterTempSource = WaterTempSource.MEASURED) {
+        _conditions.value = _conditions.value.copy(waterTempF = tempF, waterTempSource = source)
+    }
+
+    /**
+     * Fills air, wind, sky and pressure from a weather reading. Values the
+     * service didn't send become "Not set", not a leftover or a default.
+     * Water temperature and clarity are never touched: weather can't see them.
+     */
+    fun applyWeather(reading: WeatherReading) {
+        val time = reading.observedAtMs?.let {
+            java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(java.util.Date(it))
+        }
+        _conditions.value = _conditions.value.copy(
+            airTempF = reading.airTempF,
+            windSpeedMph = reading.windMph,
+            windFrom = reading.windFrom,
+            skyCover = reading.sky?.label,
+            barometerInHg = reading.pressureInHg,
+            pressureTrend = reading.pressureTrend,
+            weatherSource = listOfNotNull(reading.source.label + (reading.stationName?.let { " ($it)" } ?: ""), time).joinToString(", ")
+        )
     }
 
     fun updatePressure(barometer: Double, trend: PressureTrend) {
