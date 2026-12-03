@@ -22,6 +22,7 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "NovaCast"
+rootProject.name = "FishINtuition"
 
 include(":app")
+include(":core")
