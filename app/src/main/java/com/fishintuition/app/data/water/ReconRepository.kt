@@ -13,6 +13,7 @@ import com.fishintuition.core.water.Osm
 import com.fishintuition.core.water.PadUs
 import com.fishintuition.core.water.ReconList
 import com.fishintuition.core.water.WaterKind
+import com.fishintuition.core.water.ViewportSearchPlanner
 import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.GeoPoint
@@ -59,6 +60,38 @@ class ReconRepository(private val context: Context) {
     private var curatedCache: List<Naming.Curated>? = null
 
     private fun get(http: OkHttpGet, url: String): String? = try { http.get(url, emptyMap()) } catch (e: Exception) { null }
+
+    /**
+     * Searches a visible map rectangle using a bounded set of overlapping point searches.
+     * Partial service failures do not discard successful samples.
+     */
+    suspend fun searchViewport(
+        southwest: LatLng,
+        northeast: LatLng,
+        force: Boolean = false
+    ): SearchOutcome = coroutineScope {
+        val center = LatLng(
+            (southwest.lat + northeast.lat) / 2.0,
+            (southwest.lon + northeast.lon) / 2.0
+        )
+        val samples = ViewportSearchPlanner.centers(southwest, northeast)
+        val outcomes = samples.map { point -> async { search(point, force) } }.map { it.await() }
+        val found = outcomes.filterIsInstance<SearchOutcome.Found>().map { it.search }
+        if (found.isEmpty()) {
+            return@coroutineScope outcomes.filterIsInstance<SearchOutcome.Failed>().firstOrNull()
+                ?: SearchOutcome.Failed("No water results were returned for this map area.")
+        }
+        val waters = ReconList.dedupe(found.flatMap { it.waters })
+            .sortedBy { Geo.miles(center, it.center) }
+        SearchOutcome.Found(
+            WaterSearch(
+                at = center,
+                waters = waters,
+                notes = found.flatMap { it.notes }.distinct(),
+                fromBackup = found.any { it.fromBackup }
+            )
+        )
+    }
 
     suspend fun search(at: LatLng, force: Boolean = false): SearchOutcome = withContext(Dispatchers.IO) {
         if (!force) {
