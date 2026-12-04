@@ -293,6 +293,7 @@ fun NovaCastApp(
                             viewModel.fishHere(w)
                             navigateTo(NavigationDestination.GAME_PLAN)
                         },
+                        onViewportChanged = { southwest, northeast -> viewModel.searchMapViewport(southwest, northeast) },
                         onAddCustomWater = { viewModel.setShowAddWaterDialog(true) }
                     )
                 }
