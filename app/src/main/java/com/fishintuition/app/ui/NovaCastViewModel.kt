@@ -191,7 +191,7 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
             (southwest.lon + northeast.lon) / 2.0
         )
         val previous = lastViewportCenter
-        if (previous != null && Geo.miles(previous, center) < 1.5) return
+        if (previous != null && com.fishintuition.core.water.Geo.miles(previous, center) < 1.5) return
         lastViewportCenter = center
         searchJob?.cancel()
         enrichJob?.cancel()
