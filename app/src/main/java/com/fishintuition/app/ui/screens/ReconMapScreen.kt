@@ -57,6 +57,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.gestures.MoveGestureDetector
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.*
 import org.maplibre.android.style.layers.CircleLayer
@@ -114,6 +115,7 @@ fun ReconMapScreen(
     directionsUrl: (FoundWater) -> String,
     onFishHere: (FoundWater) -> Unit,
     onGamePlan: (FoundWater) -> Unit,
+    onViewportChanged: (LatLng, LatLng) -> Unit,
     onAddCustomWater: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -141,7 +143,8 @@ fun ReconMapScreen(
             fixAccuracyM = searchArea?.fix?.accuracyM,
             searchKey = recon.search?.at,
             onTap = { id -> onSelect(id) },
-            onLongPress = onPick
+            onLongPress = onPick,
+            onViewportChanged = onViewportChanged
         )
 
         // ---- Top: search + chips ----
@@ -257,7 +260,8 @@ private fun ReconMap(
     fixAccuracyM: Float?,
     searchKey: LatLng?,
     onTap: (String?) -> Unit,
-    onLongPress: (LatLng) -> Unit
+    onLongPress: (LatLng) -> Unit,
+    onViewportChanged: (LatLng, LatLng) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -269,6 +273,7 @@ private fun ReconMap(
     var style by remember { mutableStateOf<Style?>(null) }
     val tap by rememberUpdatedState(onTap)
     val longPress by rememberUpdatedState(onLongPress)
+    val viewportChanged by rememberUpdatedState(onViewportChanged)
 
     DisposableEffect(lifecycle) {
         val obs = LifecycleEventObserver { _, e ->
@@ -305,6 +310,17 @@ private fun ReconMap(
                 true
             }
             m.addOnMapLongClickListener { ll -> longPress(LatLng(ll.latitude, ll.longitude)); true }
+            m.addOnMoveListener(object : MapLibreMap.OnMoveListener {
+                override fun onMoveBegin(detector: MoveGestureDetector) = Unit
+                override fun onMove(detector: MoveGestureDetector) = Unit
+                override fun onMoveEnd(detector: MoveGestureDetector) {
+                    val bounds = m.projection.visibleRegion.latLngBounds
+                    viewportChanged(
+                        LatLng(bounds.southwest.latitude, bounds.southwest.longitude),
+                        LatLng(bounds.northeast.latitude, bounds.northeast.longitude)
+                    )
+                }
+            })
             map = m
         }
     }
@@ -354,7 +370,7 @@ private fun ReconMap(
     }
 
     // Camera: a new search frames you + the 3 nearest; a tap frames you + that water.
-    LaunchedEffect(map, searchKey, selected?.id) {
+    LaunchedEffect(map, origin, selected?.id) {
         val m = map ?: return@LaunchedEffect
         val pts = mutableListOf<LatLng>()
         origin?.let { pts += it }
