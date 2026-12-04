@@ -31,6 +31,7 @@ import com.fishintuition.app.data.water.WaterSearch
 import com.fishintuition.app.data.water.toWaterBody
 import com.fishintuition.core.water.AccessInfo
 import com.fishintuition.core.water.FoundWater
+import com.fishintuition.core.water.Geo
 import com.fishintuition.core.water.LatLng
 import com.fishintuition.core.water.WaterKind
 import com.fishintuition.core.water.WaterSource
@@ -177,6 +178,33 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
                     enrich(r.search)
                 }
                 is SearchOutcome.Failed -> _recon.value = _recon.value.copy(loading = false, error = r.message)
+            }
+        }
+    }
+
+    private var lastViewportCenter: LatLng? = null
+
+    /** Called only after a completed user map-pan gesture, never during the drag itself. */
+    fun searchMapViewport(southwest: LatLng, northeast: LatLng) {
+        val center = LatLng(
+            (southwest.lat + northeast.lat) / 2.0,
+            (southwest.lon + northeast.lon) / 2.0
+        )
+        val previous = lastViewportCenter
+        if (previous != null && com.fishintuition.core.water.Geo.miles(previous, center) < 1.5) return
+        lastViewportCenter = center
+        searchJob?.cancel()
+        enrichJob?.cancel()
+        searchJob = viewModelScope.launch {
+            _recon.value = _recon.value.copy(loading = true, error = null, selectedId = null)
+            when (val result = recon.searchViewport(southwest, northeast)) {
+                is SearchOutcome.Found -> {
+                    _recon.value = _recon.value.copy(loading = false, search = result.search)
+                    enrich(result.search)
+                }
+                is SearchOutcome.Failed -> {
+                    _recon.value = _recon.value.copy(loading = false, error = result.message)
+                }
             }
         }
     }
