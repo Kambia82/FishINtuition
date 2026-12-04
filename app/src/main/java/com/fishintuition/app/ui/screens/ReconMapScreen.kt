@@ -316,8 +316,8 @@ private fun ReconMap(
                 override fun onMoveEnd(detector: MoveGestureDetector) {
                     val bounds = m.projection.visibleRegion.latLngBounds
                     viewportChanged(
-                        LatLng(bounds.southWest.latitude, bounds.southWest.longitude),
-                        LatLng(bounds.northEast.latitude, bounds.northEast.longitude)
+                        LatLng(bounds.southwest.latitude, bounds.southwest.longitude),
+                        LatLng(bounds.northeast.latitude, bounds.northeast.longitude)
                     )
                 }
             })
