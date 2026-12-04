@@ -31,6 +31,7 @@ import com.fishintuition.app.data.water.WaterSearch
 import com.fishintuition.app.data.water.toWaterBody
 import com.fishintuition.core.water.AccessInfo
 import com.fishintuition.core.water.FoundWater
+import com.fishintuition.core.water.Geo
 import com.fishintuition.core.water.LatLng
 import com.fishintuition.core.water.WaterKind
 import com.fishintuition.core.water.WaterSource
