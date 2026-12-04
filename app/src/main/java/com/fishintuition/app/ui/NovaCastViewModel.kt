@@ -181,6 +181,33 @@ class NovaCastViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private var lastViewportCenter: LatLng? = null
+
+    /** Called only after a completed user map-pan gesture, never during the drag itself. */
+    fun searchMapViewport(southwest: LatLng, northeast: LatLng) {
+        val center = LatLng(
+            (southwest.lat + northeast.lat) / 2.0,
+            (southwest.lon + northeast.lon) / 2.0
+        )
+        val previous = lastViewportCenter
+        if (previous != null && Geo.miles(previous, center) < 1.5) return
+        lastViewportCenter = center
+        searchJob?.cancel()
+        enrichJob?.cancel()
+        searchJob = viewModelScope.launch {
+            _recon.value = _recon.value.copy(loading = true, error = null, selectedId = null)
+            when (val result = recon.searchViewport(southwest, northeast)) {
+                is SearchOutcome.Found -> {
+                    _recon.value = _recon.value.copy(loading = false, search = result.search)
+                    enrich(result.search)
+                }
+                is SearchOutcome.Failed -> {
+                    _recon.value = _recon.value.copy(loading = false, error = result.message)
+                }
+            }
+        }
+    }
+
     /** Public land for the nearest 25 waters and street labels for the nearest 15 unnamed ones, in the background. */
     private fun enrich(search: WaterSearch) {
         enrichJob = viewModelScope.launch {
